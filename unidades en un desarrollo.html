@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mix óptimo de unidades</title>
+<script>
+try { var tm = localStorage.getItem("tema"); if (tm === "light" || tm === "dark") document.documentElement.setAttribute("data-theme", tm); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Juego de planos: papel de calco frío, tinta grafito y lápiz rojo solo para lo que hay que mirar.
+   --accent es el grafito de las series de datos; --ochre es el lápiz rojo (nombre heredado). */
+:root {
+  --paper: #E9ECE7;
+  --surface: #F3F5F1;
+  --ink: #17222C;
+  --muted: #4B5865;
+  --line: #AEB8BB;
+  --accent: #4B5865;
+  --accent-soft: #D3DADA;
+  --ochre: #C8402A;
+  --ochre-soft: #F4E0DA;
+  --good: #2A7550;
+  --bad: #C8402A;
+  --grid: rgba(23, 34, 44, .045);
+  --font-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-math: "STIX Two Text", "Times New Roman", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F151B; --surface: #172029; --ink: #E6EBF0; --muted: #9AA8B6; --line: #3A4854;
+    --accent: #9FB0BD; --accent-soft: #243240; --ochre: #EF7A62; --ochre-soft: #3A2420;
+    --good: #6CC495; --bad: #EF7A62; --grid: rgba(230, 235, 240, .05); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0F151B; --surface: #172029; --ink: #E6EBF0; --muted: #9AA8B6; --line: #3A4854;
+  --accent: #9FB0BD; --accent-soft: #243240; --ochre: #EF7A62; --ochre-soft: #3A2420;
+  --good: #6CC495; --bad: #EF7A62; --grid: rgba(230, 235, 240, .05); color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4 { font-family: var(--font-display); font-stretch: 72%; font-weight: 700; line-height: 1.05; text-wrap: balance; margin: 0; }
+h3, h4 { font-stretch: 90%; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+.num, td.n { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+th.n { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
+
+/* Barra superior */
+.top { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 24px; min-height: 56px; flex-wrap: wrap; }
+.marca { font-family: var(--font-display); font-stretch: 72%; font-weight: 700; font-size: 19px; letter-spacing: .01em; }
+.marca span { color: var(--muted); font-weight: 500; }
+nav.vistas { display: flex; gap: 4px; margin-left: auto; }
+nav.vistas a { text-decoration: none; color: var(--muted); padding: 8px 14px; border-radius: 3px; font-weight: 500; font-size: 15px; }
+nav.vistas a:hover { color: var(--ink); background: var(--paper); }
+nav.vistas a[aria-current="page"] { color: var(--ink); background: transparent; box-shadow: inset 0 -2px 0 var(--ochre); border-radius: 0; }
+nav.vistas button { margin-left: 8px; }
+
+.vista { display: none; }
+.vista.activa { display: block; }
+
+/* ---------- Informe ---------- */
+.informe { max-width: 1180px; margin: 0 auto; padding: 40px 20px 96px; }
+.portada { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: end; padding-bottom: 32px; border-bottom: 2px solid var(--ink); }
+.portada .materia { font: 500 13px var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+.portada h1 { font-size: clamp(40px, 6vw, 72px); margin-top: 10px; line-height: .98; }
+.portada .bajada { margin-top: 14px; font-size: 19px; color: var(--muted); max-width: 640px; }
+.ficha { font-size: 14px; border-left: 2px solid var(--ink); padding-left: 16px; display: grid; gap: 6px; }
+.ficha b { font-weight: 600; }
+.cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 32px 0 8px; }
+.cifra { background: var(--surface); padding: 16px 18px; }
+.cifra .v { font-family: var(--font-display); font-stretch: 70%; font-size: 26px; font-weight: 600; color: var(--ink); }
+.cifra .l { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+.indice { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14.5px; margin: 20px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.indice li { counter-increment: s; }
+.indice a { color: var(--muted); text-decoration: none; }
+.indice a::before { content: counter(s) ". "; color: var(--ochre); font-weight: 600; }
+.indice a:hover { color: var(--accent); }
+
+.seccion { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; padding: 48px 0 8px; border-top: 1px solid var(--line); margin-top: 40px; }
+.seccion > header { position: sticky; top: 76px; align-self: start; }
+.seccion > header .n { color: var(--ochre); font-size: 15px; font-weight: 600; }
+.seccion > header h2 { font-size: 26px; margin-top: 4px; }
+.cuerpo { display: grid; gap: 18px; min-width: 0; }
+.cuerpo p, .cuerpo li { max-width: 68ch; }
+.cuerpo h3 { font-size: 19px; margin-top: 14px; }
+.cuerpo ul, .cuerpo ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.ancho { max-width: none; }
+.nota { font-size: 14px; color: var(--muted); }
+.destacado { background: var(--ochre-soft); border-left: 3px solid var(--ochre); padding: 14px 18px; border-radius: 0 6px 6px 0; }
+
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.tabla { overflow-x: auto; }
+tr.tot td { border-top: 1.5px solid var(--ink); font-weight: 600; }
+td.neg { color: var(--muted); }
+.glosario td:first-child { font-weight: 600; white-space: nowrap; }
+.pasos { list-style: none; counter-reset: p; padding: 0 !important; }
+.pasos li { counter-increment: p; display: grid; grid-template-columns: 36px 1fr; padding: 10px 0; border-bottom: .75px solid var(--line); }
+.pasos li::before { content: counter(p); font: 500 13px var(--font-mono); color: var(--ochre); padding-top: 3px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: .75px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-weight: 500; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
+td.n, th.n { text-align: right; }
+tr:last-child td { border-bottom: 0; }
+tr.sel td { background: var(--accent-soft); }
+td .chip { margin-left: 6px; }
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 2px; background: var(--paper); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.chip.activa { background: var(--ochre-soft); color: var(--ink); border-color: var(--ochre); }
+.chip.ok { color: var(--good); border-color: var(--good); background: transparent; }
+.chip.mal { color: var(--bad); border-color: var(--bad); background: transparent; }
+
+.formula { background: var(--surface); border: 1px solid var(--line); border-radius: 0; padding: 18px 20px; font-family: var(--font-math); font-size: 17px; line-height: 1.95; overflow-x: auto; }
+.formula .r { display: grid; grid-template-columns: 34px 230px minmax(0, 1fr); gap: 8px; white-space: nowrap; }
+.formula .r span:first-child { color: var(--ochre); font-family: var(--font-mono); font-size: 13px; }
+.formula .r span:nth-child(2) { font-family: var(--font-body); color: var(--muted); font-size: 14px; letter-spacing: 0; }
+.formula i { font-style: italic; }
+.obj { font-size: 20px; padding-bottom: 10px; margin-bottom: 8px; border-bottom: 1px dashed var(--line); white-space: nowrap; }
+
+.figura { background: var(--surface); border: 1.5px solid var(--ink); border-radius: 2px; padding: 18px 18px 12px; display: grid; gap: 8px; }
+.figura figcaption, .figura .tit { font-size: 14px; color: var(--muted); }
+.figura .tit b { color: var(--ink); font-weight: 600; }
+.dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.flujo { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.flujo div { flex: 1 1 150px; background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--ink); border-radius: 2px; padding: 10px 12px; font-size: 14px; }
+.flujo div b { display: block; font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); font-weight: 500; margin-bottom: 2px; }
+.refs { font-size: 14.5px; }
+.refs li { padding-left: 4px; }
+
+/* Dibujos: edificio, plantas, rankings */
+.chart text.tt { fill: var(--ink); font-weight: 600; font-size: 13px; }
+.chart text.on-dark { fill: var(--surface); }
+.chart text.lg { fill: var(--ink); font-size: 14px; }
+.chart text.sm { font-size: 11px; }
+.chart text.hot { fill: var(--ochre); font-weight: 600; }
+.chart text.strong { font-weight: 600; }
+.slide .chart text.lg { font-size: 19px; }
+.slide .chart text.sm { font-size: 13px; }
+.chart .u { stroke: var(--ink); stroke-width: 1; }
+.chart .e2 { fill: var(--accent-soft); }
+.chart .e4 { fill: var(--accent); }
+.chart .em { fill: var(--ochre-soft); }
+.chart .el { fill: var(--ink); }
+.chart .ec { fill: var(--accent); stroke: var(--accent); }
+.chart .ecv { fill: none; stroke: var(--line); stroke-dasharray: 2 2; }
+.chart .hl { stroke: var(--ink); stroke-width: 1; opacity: .55; }
+.chart .piso { stroke: var(--ink); stroke-width: 2.4; }
+.chart .piso-top { stroke: var(--ink); stroke-width: 1.2; }
+.chart .hl2 { stroke: var(--muted); stroke-width: .8; opacity: .5; }
+.chart .fondo { fill: var(--surface); }
+.chart .tierra { stroke: var(--ink); stroke-width: 1.8; }
+.chart .suelo { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.chart .hall { fill: none; stroke: var(--ink); stroke-dasharray: 3 3; }
+.chart .cota { stroke: var(--ochre); stroke-width: 1.2; }
+.chart .sl-hot { stroke: var(--ochre); stroke-width: 3; }
+.chart .sl-ink { stroke: var(--ink); stroke-width: 3; }
+.chart .sl-mute { stroke: var(--line); stroke-width: 1.6; }
+.chart .d-hot { fill: var(--ochre); }
+.chart .d-ink { fill: var(--ink); }
+.chart .d-mute { fill: var(--accent); }
+.chart .barra { fill: var(--accent); }
+.chart .barra.pred { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 6 4; }
+.chart .barra.hot { fill: var(--ochre); }
+.chart .tramo { stroke: var(--muted); stroke-dasharray: 5 5; }
+.chart .tramo.hot { stroke: var(--ochre); }
+.sw { display: inline-block; width: 16px; height: 12px; border: 1px solid var(--ink); vertical-align: -1px; margin-right: 6px; }
+.sw.e2 { background: var(--accent-soft); }
+.sw.e3 { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--ink) 3px 4px); }
+.sw.em { background: var(--ochre-soft); }
+.sw.el { background: var(--ink); }
+.sw.ec { background: var(--accent); border-color: var(--accent); }
+.leyenda i.sw { width: 16px; border-radius: 0; border: 1px solid var(--ink); }
+.leyenda i.sw.ec { border-color: var(--accent); }
+figure.par figcaption { text-align: center; font: 500 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink); margin-top: 8px; }
+figure.par figcaption.hot { color: var(--ochre); }
+.slide figure.par figcaption { font-size: 14px; white-space: nowrap; }
+.slide .par3 .tabla td { font-size: 16px; padding: 8px 8px; white-space: nowrap; }
+.slide .par3 .tabla th { padding: 4px 8px 8px; }
+.slide .par3 + .pie { right: 760px; }
+
+/* Gráficos SVG */
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--muted); font: 12px var(--font-body); }
+.chart .eje { stroke: var(--line); }
+.chart .grid { stroke: var(--line); stroke-dasharray: 2 3; }
+.chart line.eje { stroke: var(--ink); stroke-width: 1.4; }
+.chart .cero { stroke: var(--muted); }
+.chart .linea { fill: none; stroke: var(--accent); stroke-width: 2.25; }
+.chart .area { fill: var(--accent); opacity: .1; }
+.chart .punto { fill: var(--accent); }
+.chart .marca-v { stroke: var(--ochre); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.chart .marca-t { fill: var(--ochre); font-weight: 600; }
+.chart .b1 { fill: var(--accent); }
+.chart .b2 { fill: var(--ochre); }
+.chart .b0 { fill: var(--line); }
+.chart .val { fill: var(--ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart .lab { fill: var(--ink); font-size: 13px; }
+.leyenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+
+/* ---------- Presentación ---------- */
+#presentacion.activa { display: flex; flex-direction: column; height: calc(100% - 57px); }
+.escenario { flex: 1; position: relative; overflow: hidden; display: grid; place-items: center; padding: 16px; }
+.lienzo { width: 1280px; height: 720px; position: absolute; left: 50%; top: 50%; transform-origin: center center; }
+.slide { position: absolute; inset: 0; background: var(--surface); padding: 56px 72px 104px; display: none; flex-direction: column; gap: 24px; overflow: hidden;
+  box-shadow: 0 1px 0 rgba(23, 34, 44, .08), 0 18px 40px -18px rgba(23, 34, 44, .28); }
+.slide::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px; background-position: 20px 20px; }
+.slide > :not(.pie):not(.frame):not(.rotulo) { position: relative; z-index: 1; }
+.frame { position: absolute; inset: 20px; border: 1.5px solid var(--ink); pointer-events: none; z-index: 2; }
+.frame::after { content: ""; position: absolute; inset: 4px; border: .75px solid var(--ink); opacity: .5; }
+.rotulo { position: absolute; right: 20px; bottom: 20px; width: 440px; height: 76px; z-index: 3; display: grid;
+  grid-template-columns: 1.55fr 1fr .5fr; grid-template-rows: 1fr 1fr; border-left: 1.5px solid var(--ink); border-top: 1.5px solid var(--ink);
+  font-family: var(--font-mono); background: var(--surface); }
+.rotulo > div { border-right: .75px solid var(--ink); border-bottom: .75px solid var(--ink); padding: 4px 8px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.rotulo > div:nth-child(3), .rotulo > div:nth-child(6) { border-right: none; }
+.rotulo > div:nth-child(n+4) { border-bottom: none; }
+.rotulo small { font-size: 8px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rotulo b { font-weight: 500; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rotulo .num b { font-family: var(--font-display); font-stretch: 70%; font-weight: 700; font-size: 20px; line-height: 1; }
+.slide.on { display: flex; }
+.slide .kicker { font-family: var(--font-mono); font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 12px; }
+.slide .kicker::before { content: ""; width: 9px; height: 9px; background: var(--ochre); flex: none; }
+.slide h2 { font-size: 58px; line-height: .98; max-width: 1100px; }
+.slide p, .slide li { font-size: 23px; line-height: 1.45; max-width: 1000px; }
+.slide ul { margin: 0; padding-left: 28px; display: grid; gap: 12px; }
+.slide .pie { position: absolute; left: 72px; right: 500px; bottom: 30px; z-index: 3; font-family: var(--font-mono); font-size: 12px; line-height: 1.4; color: var(--ochre); }
+.slide .pie::before { content: "↳ "; }
+.slide .pg { display: none; }
+.slide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 44px; flex: 1; min-height: 0; align-items: start; }
+.slide .cols.c3 { grid-template-columns: 1.3fr 1fr; }
+.slide table { font-size: 19px; }
+.slide th { font-size: 13px; }
+.slide .tabla.compact td { padding: 5px 12px; font-size: 17px; }
+.slide .tabla.compact th { padding: 4px 12px 6px; }
+.slide .formula { font-size: 21px; line-height: 1.9; }
+.slide .formula .r { grid-template-columns: 40px 270px minmax(0, 1fr); }
+.slide .formula .r span:nth-child(2) { font-size: 17px; }
+.slide .chart text { font-size: 15px; }
+.slide .chart .val, .slide .chart .lab { font-size: 15px; }
+.slide.portada-s { justify-content: center; }
+.slide.portada-s h2 { font-size: 108px; line-height: .94; max-width: 1080px; }
+.slide.portada-s p { font-size: 24px; color: var(--muted); }
+.gran { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.gran > div { border-top: 2px solid var(--ink); padding-top: 12px; }
+.gran .v { font-family: var(--font-display); font-stretch: 70%; font-size: 54px; font-weight: 600; line-height: 1; }
+.gran .l { font-size: 19px; color: var(--muted); margin-top: 8px; }
+.kpis-s { display: flex; gap: 48px; font-size: 21px; }
+.kpis-s b { font-family: var(--font-display); font-stretch: 70%; font-weight: 600; font-size: 34px; display: block; color: var(--accent); }
+.barras-uso { display: grid; gap: 16px; }
+.uso { display: grid; grid-template-columns: 270px 1fr 92px; gap: 14px; align-items: center; font-size: 19px; }
+.uso .pista { height: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; position: relative; overflow: hidden; }
+.uso .pista i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.uso .pista i.lleno { background: var(--ochre); }
+.uso .num { text-align: right; }
+.caja { border: 1px solid var(--line); border-radius: 2px; padding: 18px 22px; display: grid; gap: 8px; background: var(--paper); }
+.caja .v { font-family: var(--font-display); font-stretch: 70%; font-size: 34px; color: var(--accent); }
+.caja.o .v { color: var(--ochre); }
+.caja p { font-size: 19px; }
+.cajas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.slide .flujo div { font-size: 18px; padding: 16px; }
+.slide .flujo div b { font-size: 15px; }
+.mando { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 16px 14px; flex-wrap: wrap; }
+button, .boton { font: 500 14.5px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 8px 14px; cursor: pointer; }
+button:hover { border-color: var(--accent); color: var(--accent); }
+button.prim { background: var(--accent); color: #fff; border-color: var(--accent); }
+:root[data-theme="dark"] button.prim { color: #10161d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.prim { color: #10161d; } }
+.contador { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); min-width: 64px; text-align: center; }
+.ayuda { font-size: 13px; color: var(--muted); }
+#presentacion:fullscreen { background: var(--paper); }
+
+/* ---------- Simulador ---------- */
+.sim { max-width: 1180px; margin: 0 auto; padding: 32px 20px 96px; display: grid; gap: 28px; }
+.sim-cab h1 { font-size: 34px; }
+.sim-cab p { color: var(--muted); max-width: 72ch; margin-top: 8px; }
+.panel { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+.controles { background: var(--surface); border: 1.5px solid var(--ink); border-radius: 2px; padding: 18px 20px; display: grid; gap: 18px; position: sticky; top: 76px; }
+.controles h3 { font-size: 17px; }
+.ctrl { display: grid; gap: 4px; }
+.ctrl label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 500; }
+.ctrl output { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent); }
+.ctrl small { font-size: 12.5px; color: var(--muted); }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+select { font: 14px var(--font-body); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.resultado { display: grid; gap: 18px; }
+.titular { background: var(--surface); border: 1.5px solid var(--ink); border-radius: 2px; padding: 20px 22px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.titular .v { font-family: var(--font-display); font-stretch: 70%; font-size: 25px; font-weight: 600; }
+.titular .l { font-size: 13px; color: var(--muted); }
+.titular .d { font-size: 13px; }
+.d.mas { color: var(--good); } .d.menos { color: var(--bad); }
+.estado { font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tarjeta { background: var(--surface); border: 1.5px solid var(--ink); border-radius: 2px; padding: 18px 20px; display: grid; gap: 12px; }
+.tarjeta h3 { font-size: 17px; }
+.minibar { display: inline-block; width: 90px; height: 8px; background: var(--paper); border: 1px solid var(--line); border-radius: 2px; position: relative; vertical-align: 1px; margin-right: 8px; overflow: hidden; }
+.minibar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+.minibar i.lleno { background: var(--ochre); }
+.uso-s { display: grid; grid-template-columns: 170px 1fr 150px; gap: 12px; align-items: center; font-size: 14px; }
+.uso-s .pista { height: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; position: relative; overflow: hidden; }
+.uso-s .pista i { position: absolute; inset: 0 auto 0 0; background: var(--accent); transition: width .2s; }
+.uso-s .pista i.lleno { background: var(--ochre); }
+.uso-s .num { text-align: right; font-size: 13px; }
+.aviso { background: var(--ochre-soft); border: 1px solid var(--ochre); border-radius: 2px; padding: 10px 14px; font-size: 14px; }
+
+@media (max-width: 900px) {
+  .portada, .seccion, .panel { grid-template-columns: 1fr; }
+  .seccion > header, .controles { position: static; }
+  .cifras, .titular { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dos { grid-template-columns: 1fr; }
+  .uso-s { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (max-width: 480px) {
+  .cifras, .titular { grid-template-columns: 1fr; }
+  nav.vistas { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="marca">Mix óptimo de unidades <span>· TAF Optimización</span></div>
+    <nav class="vistas" aria-label="Secciones">
+      <a href="#informe" data-vista="informe">Informe</a>
+      <a href="#presentacion" data-vista="presentacion">Presentación</a>
+      <a href="#simulador" data-vista="simulador">Simulador</a>
+      <button type="button" id="tema" aria-label="Cambiar entre modo claro y oscuro">Modo oscuro</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ======================================================== INFORME -->
+<main id="informe" class="vista">
+<div class="informe">
+
+  <div class="portada">
+    <div>
+      <div class="materia">Trabajo de Aplicación Final · Optimización · Lic. en Ciencia de Datos · 2025</div>
+      <h1>Mix óptimo de unidades en un desarrollo inmobiliario</h1>
+      <p class="bajada">Cuántos departamentos de cada tipo, cuántos locales y cuántas cocheras conviene construir en un terreno para ganar lo máximo posible, sin pasarse de la superficie, del presupuesto ni de lo que el mercado puede absorber.</p>
+    </div>
+    <div class="ficha">
+      <div><b>Integrantes:</b> Oriana Letini, Alex Marassi, Juan Cruz Di Meglio, Stefano Iaizzo</div>
+      <div><b>Tipo de problema:</b> asignación de recursos, programación lineal entera mixta</div>
+      <div><b>Herramientas:</b> Python, PuLP, HiGHS, Streamlit</div>
+      <div><b>Caso de estudio:</b> edificio en Villa Crespo (CABA), valores 2026</div>
+    </div>
+  </div>
+
+  <div class="cifras" aria-label="Resultado del caso de ejemplo">
+    <div class="cifra"><div class="v">USD 964.440</div><div class="l">ganancia óptima del caso base</div></div>
+    <div class="cifra"><div class="v">29 · 14 · 2</div><div class="l">deptos. de 2 amb., de 3 amb. y locales</div></div>
+    <div class="cifra"><div class="v">12,3 %</div><div class="l">margen sobre ventas</div></div>
+    <div class="cifra"><div class="v">20 %</div><div class="l">probabilidad de pérdida bajo incertidumbre</div></div>
+  </div>
+
+  <ol class="indice">
+    <li><a href="#informe" data-ir="s1">Introducción</a></li>
+    <li><a href="#informe" data-ir="s2">Base teórica</a></li>
+    <li><a href="#informe" data-ir="s3">Modelo matemático</a></li>
+    <li><a href="#informe" data-ir="s4">Implementación y datos</a></li>
+    <li><a href="#informe" data-ir="s5">Resultados</a></li>
+    <li><a href="#informe" data-ir="s6">Sensibilidad y robustez</a></li>
+    <li><a href="#informe" data-ir="s7">Conclusiones</a></li>
+    <li><a href="#informe" data-ir="s8">Glosario</a></li>
+  </ol>
+
+  <!-- 1 -->
+  <section class="seccion" id="s1">
+    <header><div class="n">01</div><h2>Introducción</h2></header>
+    <div class="cuerpo">
+      <p>Cuando un desarrollador compra un terreno, una de las primeras decisiones es qué edificio levantar. El código urbanístico fija cuántos metros cuadrados se pueden construir, y el capital disponible fija cuánto se puede gastar en obra. Dentro de esos dos límites hay que decidir la mezcla de unidades: monoambientes, departamentos de 2, 3 o 4 ambientes, locales en planta baja y cocheras en el subsuelo.</p>
+      <p>Cada tipo de unidad tiene un precio de venta, un costo de construcción y una demanda distinta. Los departamentos familiares piden cochera. Agregar una tipología más al proyecto cuesta plata de diseño e ingeniería. Y el mercado no compra infinitas unidades de un mismo tipo. Con tantas condiciones cruzadas, elegir a ojo suele dejar plata sobre la mesa.</p>
+      <p>Este trabajo plantea la decisión como un problema de programación lineal entera mixta (MILP), lo resuelve con un solver y lo pone en manos de un usuario a través de una aplicación web. El usuario carga los datos de su proyecto en un Excel, obtiene el mix óptimo con su explicación en lenguaje llano y puede ver qué pasa si cambian los precios, los costos o la demanda.</p>
+      <h3>Objetivos</h3>
+      <ul>
+        <li>Formular el problema del mix de unidades como un MILP con restricciones físicas, financieras, de mercado y comerciales.</li>
+        <li>Construir un prototipo en Python que reciba datos sin tocar código y devuelva una recomendación accionable.</li>
+        <li>Medir cuánto depende la recomendación de los datos (análisis de sensibilidad) y qué tan bien aguanta un mercado incierto (análisis de robustez).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="seccion" id="s2">
+    <header><div class="n">02</div><h2>Base teórica</h2></header>
+    <div class="cuerpo">
+      <p>El problema pertenece a la familia del <b>mix de producción</b>, uno de los ejemplos fundacionales de la programación lineal: repartir recursos escasos entre productos con distinto margen para maximizar la ganancia (Dantzig, 1963). En este caso los productos son unidades de vivienda y los recursos son la superficie construible y el presupuesto de obra.</p>
+      <p>Dos rasgos lo sacan del modelo lineal puro. Las unidades son indivisibles, así que las variables tienen que ser enteras. Y hay decisiones de sí o no, como incluir o no una tipología, que se modelan con variables binarias y restricciones de activación. Las técnicas estándar para eso, ramificación y acotamiento sobre la relajación lineal, están descritas en Wolsey (1998).</p>
+      <p>Para el análisis post-óptimo se usan precios sombra y costos reducidos de la relajación lineal con la configuración óptima fija, junto con sus rangos de validez. Como en un problema entero esos valores son solo una aproximación, se contrastan con re-optimizaciones del MILP completo.</p>
+      <p>La incertidumbre del mercado se trata con <b>programación estocástica en dos etapas</b> (Birge y Louveaux, 2011): primero se decide qué construir; después el mercado revela precios y demanda, y lo que no se vende se liquida con descuento. El modelo se resuelve por aproximación muestral (SAA) y admite una versión aversa al riesgo que combina la ganancia media con el CVaR, siguiendo la formulación lineal de Rockafellar y Uryasev (2000). Las métricas VSS y EVPI miden, respectivamente, cuánto vale modelar la incertidumbre y cuánto valdría conocer el futuro.</p>
+      <h3>Referencias</h3>
+      <ol class="refs">
+        <li>Birge, J. R. y Louveaux, F. (2011). <i>Introduction to Stochastic Programming</i> (2.ª ed.). Springer.</li>
+        <li>Dantzig, G. B. (1963). <i>Linear Programming and Extensions</i>. Princeton University Press.</li>
+        <li>Huangfu, Q. y Hall, J. A. J. (2018). Parallelizing the dual revised simplex method. <i>Mathematical Programming Computation</i>, 10(1), 119–142.</li>
+        <li>Mitchell, S., O'Sullivan, M. y Dunning, I. (2011). PuLP: A Linear Programming Toolkit for Python. Universidad de Auckland.</li>
+        <li>Rockafellar, R. T. y Uryasev, S. (2000). Optimization of conditional value-at-risk. <i>Journal of Risk</i>, 2(3), 21–41.</li>
+        <li>Wolsey, L. A. (1998). <i>Integer Programming</i>. Wiley.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="seccion" id="s3">
+    <header><div class="n">03</div><h2>Modelo matemático</h2></header>
+    <div class="cuerpo">
+      <h3>Conjuntos</h3>
+      <p><i>T</i> es el conjunto de tipologías. Dentro de él, <i>F</i> son las familiares (3 y 4 ambientes), <i>M</i> los monoambientes y <i>R</i> las residenciales (todo menos los locales).</p>
+      <h3>Parámetros por tipología</h3>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Símbolo</th><th>Significado</th></tr></thead>
+          <tbody>
+            <tr><td><i>a<sub>t</sub></i>, <i>α<sub>t</sub></i></td><td>m² vendibles por unidad y m² de espacio común por cada m² propio</td></tr>
+            <tr><td><i>p<sub>t</sub></i>, <i>k<sub>t</sub></i></td><td>precio de venta por m² vendible y costo de obra por m² construido</td></tr>
+            <tr><td><i>D<sub>t</sub></i>, <i>L<sub>t</sub></i></td><td>demanda máxima y lote mínimo si la tipología se incluye</td></tr>
+            <tr><td><i>f<sub>t</sub></i>, <i>r<sub>t</sub></i></td><td>costo fijo de diseño y cocheras exigidas por unidad</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Del proyecto: superficie construible <i>S</i>, presupuesto de obra <i>B</i>, capacidad del subsuelo <i>C</i>, gastos de venta <i>φ</i>, porcentaje mínimo de familiares <i>π<sub>F</sub></i>, máximo de monoambientes <i>π<sub>M</sub></i>, máximo de tipologías <i>N</i>, costos fijos y terreno <i>K</i>. El margen de cada unidad es <i>g<sub>t</sub></i> = <i>p<sub>t</sub> a<sub>t</sub></i>(1 − <i>φ</i>) − <i>k<sub>t</sub> a<sub>t</sub></i>(1 + <i>α<sub>t</sub></i>), y el de una cochera es <i>g<sub>c</sub></i>.</p>
+      <h3>Variables</h3>
+      <ul>
+        <li><i>x<sub>t</sub></i> ∈ ℤ<sub>≥0</sub>: unidades de la tipología <i>t</i>.</li>
+        <li><i>y<sub>t</sub></i> ∈ {0, 1}: vale 1 si la tipología <i>t</i> entra en el proyecto.</li>
+        <li><i>c</i> ∈ ℤ<sub>≥0</sub>: cocheras a construir.</li>
+      </ul>
+      <h3>Formulación</h3>
+      <div class="formula" id="formula-informe"></div>
+      <p>El costo del terreno está en <i>K</i> como costo hundido: no cambia la decisión óptima pero sí el valor de la ganancia. Las restricciones (8) y (9) vinculan <i>x</i> con <i>y</i>: si la tipología no entra, no se construye ninguna unidad; si entra, se construyen al menos <i>L<sub>t</sub></i> y como mucho <i>D<sub>t</sub></i>. El costo fijo <i>f<sub>t</sub></i> aparece en el objetivo y en el presupuesto, lo que penaliza abrir tipologías con pocas unidades.</p>
+      <h3>Qué significa cada restricción</h3>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Nº</th><th>Restricción</th><th>Qué dice</th><th>En el caso base</th></tr></thead>
+          <tbody>
+            <tr><td>(1)</td><td>Superficie</td><td>Los m² construidos de todas las unidades no pueden superar lo que permite el código urbanístico (<i>S</i>). El factor (1 + <i>α<sub>t</sub></i>) suma los espacios comunes (palier, hall) a los m² vendibles.</td><td>3.167 de 3.200 m²</td></tr>
+            <tr><td>(2)</td><td>Presupuesto</td><td>La obra de las unidades, la de las cocheras y el diseño de las tipologías que se abren no pueden superar el capital disponible (<i>B</i>). El terreno no entra porque ya está pagado.</td><td>USD 4.594.956 de USD 4.600.000</td></tr>
+            <tr><td>(3)</td><td>Cocheras exigidas</td><td>Hay que construir al menos las cocheras que piden las unidades: 0,5 por cada 3 ambientes y 1 por cada 4 ambientes.</td><td>Se exigen 7 y se hacen 9</td></tr>
+            <tr><td>(4)</td><td>Capacidad del subsuelo</td><td>No se pueden hacer más cocheras de las que entran en el subsuelo (<i>C</i>).</td><td>9 de 26</td></tr>
+            <tr><td>(5)</td><td>Mínimo de familiares</td><td>Los 3 y 4 ambientes (<i>F</i>) tienen que ser al menos el 25 % (<i>π<sub>F</sub></i>) de las viviendas (<i>R</i>, todo menos los locales).</td><td>14 familiares; el mínimo era 10,75</td></tr>
+            <tr><td>(6)</td><td>Máximo de monoambientes</td><td>Los monoambientes (<i>M</i>) no pueden superar el 35 % (<i>π<sub>M</sub></i>) de las viviendas.</td><td>0 de un máximo de 15,05</td></tr>
+            <tr><td>(7)</td><td>Tipologías distintas</td><td>Se usan como mucho <i>N</i> = 4 tipologías, para no complicar la obra.</td><td>3 usadas</td></tr>
+            <tr><td>(8)</td><td>Demanda y activación</td><td>No se construye más de lo que el mercado absorbe (<i>D<sub>t</sub></i>). Si <i>y<sub>t</sub></i> = 0, la cota queda en 0 y la tipología no se construye.</td><td>3 ambientes 14 de 14, locales 2 de 2, 2 ambientes 29 de 30</td></tr>
+            <tr><td>(9)</td><td>Lote mínimo</td><td>Si se abre una tipología, hay que construir al menos <i>L<sub>t</sub></i> unidades (por ejemplo, 4 de 2 ambientes).</td><td>Se cumple en las 3 usadas</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Las restricciones (8) y (9) funcionan como un interruptor. Con <i>y<sub>t</sub></i> = 0, <i>x<sub>t</sub></i> queda entre 0 y 0. Con <i>y<sub>t</sub></i> = 1, queda entre <i>L<sub>t</sub></i> y <i>D<sub>t</sub></i>. El costo de diseño <i>f<sub>t</sub></i> solo se paga si <i>y<sub>t</sub></i> = 1. Las restricciones (5) y (6) se escriben multiplicando el porcentaje por el total de viviendas, así el modelo sigue siendo lineal.</p>
+      <p>Las que limitan de verdad son las demandas de 3 ambientes y de locales. La superficie (1) y el presupuesto (2) quedan casi llenos, pero no exactamente: sobran 33 m² y USD 5.044, que no alcanzan para otra unidad. Las demás tienen holgura, así que aflojarlas no cambiaría el óptimo.</p>
+      <h3>Un ejemplo con números</h3>
+      <p>Para ver cómo funciona el modelo, conviene seguir una sola unidad. Tomamos un departamento de 2 ambientes: 50 m² vendibles, precio de USD 2.950 el m², costo de obra de USD 1.420 el m² construido, 22 % de espacios comunes y 8 % de gastos de venta.</p>
+      <div class="tabla"><table>
+        <thead><tr><th>Paso</th><th>Cuenta</th><th class="n">USD</th></tr></thead>
+        <tbody>
+          <tr><td>Precio de venta</td><td>50 m² × 2.950</td><td class="n">147.500</td></tr>
+          <tr><td>Gastos de venta</td><td>8 % del precio</td><td class="n neg">−11.800</td></tr>
+          <tr><td>Ingreso neto</td><td>147.500 − 11.800</td><td class="n">135.700</td></tr>
+          <tr><td>Metros que hay que construir</td><td>50 × (1 + 0,22) = 61 m²</td><td class="n">–</td></tr>
+          <tr><td>Costo de obra</td><td>61 m² × 1.420</td><td class="n neg">−86.620</td></tr>
+          <tr class="tot"><td>Margen de la unidad (<i>g<sub>t</sub></i>)</td><td>135.700 − 86.620</td><td class="n">49.080</td></tr>
+        </tbody></table></div>
+      <p>Hecho lo mismo con cada tipología, la ganancia total del óptimo sale de multiplicar cada margen por las unidades que elige el modelo y restar los costos que no dependen de cuántas unidades se hacen.</p>
+      <div class="tabla"><table>
+        <thead><tr><th>Concepto</th><th>Cuenta</th><th class="n">USD</th></tr></thead>
+        <tbody>
+          <tr><td>Departamentos de 2 ambientes</td><td>29 × 49.080</td><td class="n">1.423.320</td></tr>
+          <tr><td>Departamentos de 3 ambientes</td><td>14 × 70.200</td><td class="n">982.800</td></tr>
+          <tr><td>Locales en planta baja</td><td>2 × 98.960</td><td class="n">197.920</td></tr>
+          <tr><td>Cocheras</td><td>9 × 5.600</td><td class="n">50.400</td></tr>
+          <tr class="tot"><td>Margen de las unidades</td><td></td><td class="n">2.654.440</td></tr>
+          <tr><td>Diseño de las 3 tipologías</td><td>15.000 + 15.000 + 10.000</td><td class="n neg">−40.000</td></tr>
+          <tr><td>Terreno</td><td>costo hundido</td><td class="n neg">−1.300.000</td></tr>
+          <tr><td>Honorarios, permisos y plusvalía</td><td></td><td class="n neg">−350.000</td></tr>
+          <tr class="tot"><td>Ganancia</td><td></td><td class="n">964.440</td></tr>
+        </tbody></table></div>
+      <p>El modelo elige las cantidades que hacen más grande ese último número sin romper ninguna de las nueve restricciones.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="seccion" id="s4">
+    <header><div class="n">04</div><h2>Implementación y datos</h2></header>
+    <div class="cuerpo">
+      <h3>Arquitectura</h3>
+      <div class="flujo">
+        <div><b>core/data.py</b>Lee el Excel o CSV, valida columnas, signos y rangos, y avisa si alguna tipología pierde plata.</div>
+        <div><b>core/model.py</b>Arma el MILP en PuLP, lo resuelve con HiGHS (o CBC si no está) y calcula la relajación y los rangos.</div>
+        <div><b>core/analysis.py</b>Barridos, tornado, punto de equilibrio, Monte Carlo y modelo estocástico.</div>
+        <div><b>core/reporting.py</b>Traduce la solución a recomendaciones y exporta a Excel.</div>
+        <div><b>app.py</b>Interfaz en Streamlit con cinco pestañas.</div>
+      </div>
+      <p>El prototipo es una aplicación web en Streamlit. No hay datos fijos en el código: el usuario sube un Excel con dos hojas (<code>proyecto</code> y <code>tipologias</code>) o un CSV, y también puede editar cada valor desde un formulario. La app ofrece una plantilla para descargar. Las pestañas son:</p>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Pestaña</th><th>Qué muestra</th></tr></thead>
+          <tbody>
+            <tr><td>Datos</td><td>Carga y edición de tipologías y parámetros, con validación.</td></tr>
+            <tr><td>Solución óptima</td><td>Indicadores, mix, uso de recursos, restricciones activas y recomendaciones escritas. Descarga en Excel.</td></tr>
+            <tr><td>Sensibilidad</td><td>Precios sombra, costos reducidos y rangos; barrido paramétrico del MILP; tornado; puntos de equilibrio.</td></tr>
+            <tr><td>Robustez</td><td>Monte Carlo y modelo estocástico en dos etapas (media y CVaR), con VSS y EVPI.</td></tr>
+            <tr><td>Modelo</td><td>La formulación matemática.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Cómo se usa, paso a paso</h3>
+      <ol class="pasos">
+        <li><span>En la barra lateral se elige el ejemplo incluido, o se sube un Excel o un CSV propio. Hay una plantilla para descargar.</span></li>
+        <li><span>En la pestaña <b>Datos</b> se revisan o se editan las tipologías y los parámetros. La app avisa si hay errores o si alguna tipología pierde plata.</span></li>
+        <li><span>En <b>Solución óptima</b> se ven el mix, los indicadores y las recomendaciones escritas. Se descarga todo en Excel.</span></li>
+        <li><span>En <b>Sensibilidad</b> se prueba qué pasa si cambian los precios, los costos, el presupuesto o la superficie.</span></li>
+        <li><span>En <b>Robustez</b> se corre la simulación y se compara el mix óptimo con el mix robusto.</span></li>
+        <li><span>En <b>Modelo</b> está la formulación matemática, para quien quiera ver cómo se armó.</span></li>
+      </ol>
+      <p>El script <code>experimentos.py</code> reproduce todas las tablas y figuras de este informe y las guarda en <code>outputs/</code>.</p>
+      <h3>Datos del caso de estudio</h3>
+      <p>Edificio de ejemplo en Villa Crespo con valores de referencia de 2026. Superficie construible de 3.200 m², presupuesto de obra de USD 4,6 millones, subsuelo para 26 cocheras (precio USD 30.000, costo USD 22.000), terreno de USD 1,3 millones, costos fijos de USD 350.000 y gastos de venta del 8 %. Reglas comerciales: al menos 25 % de unidades familiares, como mucho 35 % de monoambientes y no más de 4 tipologías.</p>
+      <div class="tabla">
+        <table id="tabla-tipologias"></table>
+      </div>
+      <figure class="figura" style="margin:0">
+        <div class="tit"><b>Las cinco tipologías a escala</b> · el área de cada rectángulo es proporcional a sus m² vendibles</div>
+        <div id="g-plantas"></div>
+      </figure>
+      <h3>Fuentes de los valores</h3>
+      <div class="tabla">
+        <table>
+          <thead><tr><th>Dato</th><th>Fuente</th></tr></thead>
+          <tbody>
+            <tr><td>Precio de venta por m² de cada tipología</td><td>Zonaprop e iProfesional</td></tr>
+            <tr><td>Costo de construcción por m²</td><td>Índice CAC y APYMECO</td></tr>
+            <tr><td>Incidencia del terreno</td><td>iProfesional y Forbes</td></tr>
+            <tr><td>Precio de las cocheras</td><td>Avisos de Zonaprop</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="nota">Los valores del archivo de ejemplo son una instancia representativa construida con esas referencias, no una muestra estadística. Los parámetros de la simulación (volatilidades, sobrecosto, descuento de liquidación) son supuestos del equipo.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="seccion" id="s5">
+    <header><div class="n">05</div><h2>Resultados</h2></header>
+    <div class="cuerpo">
+      <p>HiGHS resuelve el caso en unos 20 milisegundos. La solución óptima es construir <b>29 departamentos de 2 ambientes, 14 de 3 ambientes, 2 locales y 9 cocheras</b>, con una ganancia de <b>USD 964.440</b>. Eso equivale a un margen del 12,3 % sobre ventas brutas de USD 7,84 millones y a un retorno del 14,0 % sobre lo invertido. No se construyen monoambientes ni departamentos de 4 ambientes.</p>
+      <div class="tabla"><table id="tabla-mix"></table></div>
+      <figure class="figura" style="margin:0">
+        <div class="tit"><b>El edificio óptimo, en corte</b> · 29 de 2 ambientes, 14 de 3 ambientes, 2 locales y 9 cocheras</div>
+        <div id="g-edif"></div>
+        <div class="leyenda"><span><i class="sw e2"></i>2 ambientes</span><span><i class="sw e3"></i>3 ambientes</span><span><i class="sw em"></i>monoambiente</span><span><i class="sw el"></i>local</span><span><i class="sw ec"></i>cochera</span></div>
+        <figcaption>Dibujo ilustrativo. La superficie de cada unidad es la del modelo, pero el modelo no define pisos: la cantidad de pisos sale de suponer plantas de unos 230 m² vendibles.</figcaption>
+      </figure>
+      <h3>Qué limita la solución</h3>
+      <p>La superficie y el presupuesto quedan casi agotados (99,0 % y 99,9 %). Las demandas de 3 ambientes y de locales se cubren completas. De 2 ambientes se hacen 29 de los 30 que absorbe el mercado: el departamento 30 ya no entra en los metros ni en la plata disponibles.</p>
+      <div class="tabla"><table id="tabla-restricciones"></table></div>
+      <p>La relajación lineal da USD 980.454 con 29,5 departamentos de 2 ambientes. La diferencia con el óptimo entero es de 1,7 %, que es lo que cuesta construir unidades enteras.</p>
+      <p>¿Por qué no entran los monoambientes? Porque por m² construido rinden lo mismo que los 2 y 3 ambientes, unos USD 800, y abrirlos cuesta USD 15.000 de diseño. Los 4 ambientes rinden menos por m² y además exigen una cochera cada uno. El local es lo más rentable por lejos, pero el frente solo da para dos.</p>
+      <figure class="figura ancho" style="margin:0">
+        <div class="tit"><b>Margen por m² construido</b> · USD, caso base</div>
+        <div id="g-margen"></div>
+      </figure>
+      <p>El margen por m² engaña si el recurso que falta no son los metros. Si se ordenan las tipologías por margen por m² construido y por margen por dólar de obra, el orden cambia. El monoambiente pasa del tercer puesto al último, y el 4 ambientes, del último al primero entre las viviendas. Con superficie y presupuesto agotándose a la vez, ninguna regla simple alcanza y hace falta resolver el modelo.</p>
+      <figure class="figura ancho" style="margin:0">
+        <div class="tit"><b>Dos rankings</b> · según qué recurso limite</div>
+        <div id="g-slope"></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="seccion" id="s6">
+    <header><div class="n">06</div><h2>Sensibilidad y robustez</h2></header>
+    <div class="cuerpo">
+      <h3>Cómo leer esta sección</h3>
+      <p>Cada análisis responde una pregunta distinta.</p>
+      <ul>
+        <li><b>Precios sombra y rangos:</b> ¿cuánto vale aflojar una restricción, por ejemplo tener un m² más?</li>
+        <li><b>Barridos y tornado:</b> ¿qué dato mueve más la ganancia, y cuándo cambia el mix?</li>
+        <li><b>Punto de equilibrio:</b> ¿hasta dónde pueden caer los precios o subir los costos sin perder plata?</li>
+        <li><b>Monte Carlo y modelo estocástico:</b> ¿qué pasa si no sé cómo va a estar el mercado cuando venda?</li>
+      </ul>
+      <h3>Precios sombra y su límite</h3>
+      <p>Fijando las tipologías elegidas y relajando la integralidad, cada m² construible extra vale USD 443 y cada dólar extra de presupuesto rinde USD 0,25. La demanda de locales es la restricción más valiosa: un local más vale USD 38.217. Los valores se verificaron numéricamente perturbando cada recurso.</p>
+      <p>En el problema entero la historia cambia. Agregar 400 m² sin más presupuesto no mueve la ganancia, porque no hay plata para construirlos. Agregar USD 100.000 sin más superficie rinde USD 22.400. Agregar las dos cosas juntas (100 m² y USD 145.000) rinde USD 62.440. Los dos recursos se agotan a la vez, así que ampliar uno solo rinde poco.</p>
+      <figure class="figura ancho" style="margin:0">
+        <div class="tit"><b>Precio sombra contra modelo entero</b> · ganancia adicional en USD</div>
+        <div id="g-dual"></div>
+        <figcaption>La barra punteada es lo que predice el precio sombra. Las otras tres son el modelo entero, re-optimizado en cada caso.</figcaption>
+      </figure>
+      <div style="display:grid;gap:16px">
+        <figure class="figura" style="margin:0">
+          <div class="tit"><b>Tornado</b> · cambio en la ganancia al mover cada factor ±10 %</div>
+          <div id="g-tornado"></div>
+          <div class="leyenda"><span><i style="background:var(--accent)"></i>factor −10 %</span><span><i style="background:var(--ochre)"></i>factor +10 %</span></div>
+        </figure>
+        <figure class="figura" style="margin:0">
+          <div class="tit"><b>Barrido del presupuesto de obra</b> · ganancia óptima en USD</div>
+          <div id="g-presupuesto"></div>
+          <figcaption>Tres tramos: primero limita el presupuesto, después la superficie, y desde USD 5,1 millones no queda nada por construir.</figcaption>
+        </figure>
+      </div>
+      <p>Los precios de venta y el costo de construcción dominan todo lo demás. Un 10 % de baja en los precios se lleva USD 721.000 de ganancia. Por bisección, la ganancia llega a cero si los precios caen <b>13,4 %</b> o si los costos suben <b>15,7 %</b>. El presupuesto es asimétrico: recortarlo 10 % cuesta USD 251.000, ampliarlo 10 % suma USD 98.000. Subir la superficie no aporta nada; bajarla, sí resta.</p>
+      <h3>Un mix que cambia con poco</h3>
+      <p>Como monoambientes, 2 y 3 ambientes rinden casi lo mismo por m², la composición óptima es inestable aunque la ganancia no lo sea. Si el monoambiente sube de USD 3.050 a 3.150 el m² (+3,3 %), entran 14 monoambientes y salen 8 departamentos de 2 ambientes. Si el 4 ambientes sube de USD 2.750 a 2.825 (+2,7 %), entran 6 de 4 ambientes. En ambos casos la ganancia cambia menos de 0,4 %. Hay muchas soluciones casi óptimas, y eso da margen para elegir por criterios que el modelo no ve.</p>
+      <h3>Robustez ante un mercado incierto</h3>
+      <p>Se simularon 2.000 escenarios con un factor de mercado común (desvío 8 %) que mueve los precios y, amplificado por 2, la demanda; ruido propio de demanda por tipología (20 %); y sobrecosto de obra con media 3 % y desvío 6 %. Lo que el mercado no absorbe se liquida con 25 % de descuento.</p>
+      <figure class="figura" style="margin:0">
+        <div class="tit"><b>Distribución de la ganancia en 2.000 escenarios</b> · cantidad de escenarios por tramo de USD 200.000</div>
+        <div id="g-hist"></div>
+        <div class="leyenda"><span><i style="background:var(--accent)"></i>plan determinístico (29 / 14 / 2)</span><span><i style="background:var(--ochre)"></i>plan estocástico (14 / 21 / 12 / 2)</span></div>
+      </figure>
+      <div class="tabla"><table id="tabla-robustez"></table></div>
+      <p>El plan determinístico, que en papel gana USD 964.440, en promedio gana USD 645.000 y pierde plata en uno de cada cinco escenarios. El modelo estocástico propone otra mezcla: <b>14 monoambientes, 21 de 2 ambientes, 12 de 3 ambientes, 2 locales y 6 cocheras</b>. Reparte la exposición entre más tipologías, gana USD 59.000 más en promedio (VSS) y baja la probabilidad de pérdida al 15 %. Saber el futuro de antemano valdría USD 52.000 más (EVPI). La versión con CVaR (λ = 0,5) elige el mismo plan, y 9 de 10 réplicas con muestras independientes también, lo que indica que la recomendación es estable.</p>
+      <div class="dos">
+        <figure class="figura par" style="margin:0"><div class="tit"><b>Óptimo con precios fijos</b></div><div id="g-edif-a"></div><figcaption>Mix óptimo · con precios fijos · USD 964 mil en el papel</figcaption></figure>
+        <figure class="figura par" style="margin:0"><div class="tit"><b>Mix robusto</b></div><div id="g-edif-b"></div><figcaption class="hot">Mix robusto · pensado para el riesgo · USD 919 mil en el papel</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="seccion" id="s7">
+    <header><div class="n">07</div><h2>Conclusiones</h2></header>
+    <div class="cuerpo">
+      <ul>
+        <li>El MILP resuelve el problema real en milisegundos y devuelve una respuesta concreta: qué construir, cuánto se gana y qué lo limita.</li>
+        <li>La superficie y el presupuesto se agotan juntos. Una ampliación solo rinde si se negocian los dos recursos a la vez.</li>
+        <li>La rentabilidad depende sobre todo de precios y costos. El margen de seguridad es de 13 % en precios y 16 % en costos.</li>
+        <li>Con márgenes por m² tan parecidos entre tipologías, el mix exacto es sensible a pequeños cambios de precio, pero la ganancia casi no cambia. El desarrollador tiene libertad para ajustar el producto.</li>
+        <li>Bajo incertidumbre conviene diversificar. El plan estocástico gana más en promedio y pierde con menos frecuencia que el óptimo de papel.</li>
+        <li>El prototipo cumple el objetivo de poner el modelo en manos de un usuario: carga de datos sin tocar código, solución explicada y análisis a un clic.</li>
+      </ul>
+      <h3>Limitaciones y trabajo futuro</h3>
+      <ul>
+        <li>La demanda se trata como un tope fijo. Un modelo de precios con elasticidad permitiría decidir precio y cantidad juntos.</li>
+        <li>No se modela el tiempo: el flujo de fondos de la obra y la velocidad de venta afectan el retorno real.</li>
+        <li>Los parámetros de la simulación son supuestos razonables, no estimaciones con datos históricos del mercado.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="seccion" id="s8">
+    <header><div class="n">08</div><h2>Glosario</h2></header>
+    <div class="cuerpo">
+      <p>Los términos técnicos del trabajo, explicados sin fórmulas.</p>
+      <div class="tabla glosario"><table>
+        <thead><tr><th>Término</th><th>Qué significa</th></tr></thead>
+        <tbody>
+          <tr><td>MILP</td><td>Programación lineal entera mixta. Un modelo con un objetivo (maximizar la ganancia) y restricciones, donde algunas variables tienen que ser enteras (no hay media unidad) o de sí o no.</td></tr>
+          <tr><td>Variable de decisión</td><td>Lo que el modelo elige: cuántas unidades de cada tipo (<i>x<sub>t</sub></i>), si una tipología entra o no (<i>y<sub>t</sub></i>) y cuántas cocheras (<i>c</i>).</td></tr>
+          <tr><td>Función objetivo</td><td>La cuenta que se quiere maximizar. Acá es la ganancia.</td></tr>
+          <tr><td>Restricción</td><td>Una regla que la solución tiene que cumplir, como no superar la superficie o el presupuesto.</td></tr>
+          <tr><td>Solver</td><td>El programa que busca la solución óptima. Usamos HiGHS.</td></tr>
+          <tr><td>Tipología</td><td>Un tipo de unidad: monoambiente, 2, 3 o 4 ambientes, o local.</td></tr>
+          <tr><td>m² vendibles y m² construidos</td><td>Los vendibles son los de la unidad. Los construidos suman los espacios comunes (palier, hall, circulación), que se construyen pero no se venden.</td></tr>
+          <tr><td>Demanda máxima</td><td>Cuántas unidades de un tipo puede absorber el mercado en el plazo de venta.</td></tr>
+          <tr><td>Lote mínimo</td><td>Cantidad mínima que hay que construir si se decide incluir una tipología.</td></tr>
+          <tr><td>Costo hundido</td><td>Un gasto ya hecho, como el terreno. No cambia qué conviene construir, pero sí la ganancia que se informa.</td></tr>
+          <tr><td>Margen sobre ventas</td><td>Ganancia dividida por el total vendido: 12,3 % en el caso base.</td></tr>
+          <tr><td>ROI</td><td>Retorno sobre lo invertido. Se calcula como ganancia dividida por inversión más gastos de venta: 14,0 % en el caso base.</td></tr>
+          <tr><td>Restricción activa</td><td>Una que se cumple justo en el límite, sin sobrante. Es la que frena al modelo.</td></tr>
+          <tr><td>Holgura</td><td>Lo que sobra de una restricción. En la superficie son 33 m².</td></tr>
+          <tr><td>Relajación lineal</td><td>El mismo modelo permitiendo decimales. Da una cota: no se puede ganar más que eso. En el caso base da USD 980.454 contra USD 964.440 del entero.</td></tr>
+          <tr><td>Brecha de integralidad</td><td>La diferencia entre el óptimo con decimales y el óptimo entero: 1,7 %. Es lo que cuesta construir unidades enteras.</td></tr>
+          <tr><td>Precio sombra</td><td>Cuánto sube la ganancia por cada unidad extra de un recurso. Un m² más de superficie vale USD 443, pero solo dentro de un rango.</td></tr>
+          <tr><td>Costo reducido</td><td>Cuánto tendría que mejorar el margen de una tipología que no se construye para que le convenga entrar.</td></tr>
+          <tr><td>Rango de validez</td><td>El intervalo donde un precio sombra sigue valiendo. Fuera de ese rango el valor deja de ser cierto.</td></tr>
+          <tr><td>Barrido paramétrico</td><td>Volver a resolver el modelo moviendo un dato de a poco, para ver cómo cambian el mix y la ganancia.</td></tr>
+          <tr><td>Diagrama tornado</td><td>Gráfico de barras que ordena los datos según cuánto mueven la ganancia cuando cambian un 10 %.</td></tr>
+          <tr><td>Punto de equilibrio</td><td>El valor de un dato donde la ganancia llega a cero: precios 13,4 % más bajos o costos 15,7 % más altos.</td></tr>
+          <tr><td>Escenario</td><td>Un mercado posible, con sus precios, su demanda y sus costos.</td></tr>
+          <tr><td>Monte Carlo</td><td>Simular muchos escenarios al azar (acá 2.000) para ver cuánto puede ganar o perder un plan.</td></tr>
+          <tr><td>Programación estocástica en dos etapas</td><td>Primero se decide qué construir, sin conocer el mercado. Después el mercado se revela y se vende lo que se pueda.</td></tr>
+          <tr><td>CVaR 10 %</td><td>El promedio de la ganancia en el 10 % de los peores escenarios. Mide qué tan mal puede salir.</td></tr>
+          <tr><td>VSS</td><td>Cuánto se gana en promedio por modelar la incertidumbre en vez de usar el óptimo de papel: USD 59.000.</td></tr>
+          <tr><td>EVPI</td><td>Cuánto valdría conocer el mercado de antemano: USD 52.000.</td></tr>
+          <tr><td>Mix robusto</td><td>El edificio que propone el modelo estocástico: 14 monoambientes, 21 de 2 ambientes, 12 de 3 ambientes, 2 locales y 6 cocheras.</td></tr>
+        </tbody></table></div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<!-- ======================================================== PRESENTACIÓN -->
+<main id="presentacion" class="vista" aria-label="Presentación">
+  <div class="escenario" id="escenario">
+    <div class="lienzo" id="lienzo">
+
+      <section class="slide portada-s">
+        <div class="kicker">TAF · Optimización · Lic. en Ciencia de Datos · 2025</div>
+        <h2>Mix óptimo de unidades en un desarrollo inmobiliario</h2>
+        <p>Oriana Letini · Alex Marassi · Juan Cruz Di Meglio · Stefano Iaizzo</p>
+        <div class="pie"><span>MILP en PuLP + HiGHS · prototipo en Streamlit</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">El problema</div>
+        <h2>Un terreno, 3.200 m² y USD 4,6 millones. ¿Qué conviene construir?</h2>
+        <div class="cols">
+          <ul>
+            <li>Cinco tipologías: monoambiente, 2, 3 y 4 ambientes, local en planta baja.</li>
+            <li>Cocheras en el subsuelo, que los departamentos familiares exigen.</li>
+            <li>El mercado absorbe una cantidad limitada de cada tipo.</li>
+          </ul>
+          <ul>
+            <li>Al menos 25 % de unidades familiares.</li>
+            <li>Como mucho 35 % de monoambientes.</li>
+            <li>No más de 4 tipologías, y cada una que se abre cuesta diseño.</li>
+          </ul>
+        </div>
+        <div class="pie"><span>Caso: edificio en Villa Crespo, valores 2026</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Las piezas</div>
+        <h2>Cinco tipologías que compiten por los mismos metros y la misma plata</h2>
+        <div class="cols" style="grid-template-columns: 400px 1fr">
+          <div id="s-plantas"></div>
+          <div class="tabla compact"><table id="s-tabla-tip"></table></div>
+        </div>
+        <div class="pie"><span>El área de cada rectángulo es proporcional a los m² vendibles</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Por qué hace falta un modelo</div>
+        <h2>Según qué recurso falte, el ranking cambia</h2>
+        <div class="cols c3">
+          <div id="s-slope"></div>
+          <div style="display:grid;gap:18px">
+            <p>Si el único límite fueran los metros, convendría el 2 ambientes. Si fuera solo la plata, el 4 ambientes.</p>
+            <p>Acá se agotan los dos a la vez, y además pesan la demanda, los lotes mínimos y el diseño de cada tipología.</p>
+            <p style="color:var(--ochre);font-weight:600">El monoambiente pasa del 3.º lugar al último.</p>
+          </div>
+        </div>
+        <div class="pie"><span>Margen = ingreso neto de gastos de venta − costo de obra</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Modelo · programación lineal entera mixta</div>
+        <h2>Variables y función objetivo</h2>
+        <div class="formula" id="formula-slide-obj"></div>
+        <div class="cols">
+          <ul>
+            <li><i>x<sub>t</sub></i> entero: unidades de cada tipología</li>
+            <li><i>y<sub>t</sub></i> binaria: la tipología entra o no</li>
+            <li><i>c</i> entero: cocheras</li>
+          </ul>
+          <ul>
+            <li><i>g<sub>t</sub></i>: margen por unidad</li>
+            <li><i>f<sub>t</sub></i>: costo fijo de diseño</li>
+            <li><i>K</i>: terreno y costos fijos del proyecto</li>
+          </ul>
+        </div>
+        <div class="pie"><span>core/model.py</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Modelo · restricciones</div>
+        <h2>Nueve familias de restricciones</h2>
+        <div class="formula" id="formula-slide-res" style="padding:12px 20px"></div>
+        <div class="pie"><span>x<sub>t</sub>, c ∈ ℤ≥0 · y<sub>t</sub> ∈ {0, 1}</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Modelo · en palabras</div>
+        <h2>Qué dice cada restricción</h2>
+        <div class="tabla compact"><table>
+          <thead><tr><th>Nº</th><th>Restricción</th><th>En palabras</th><th>Caso base</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Superficie</td><td>No se construye más de lo que permite el código</td><td class="num">3.167 / 3.200 m²</td></tr>
+            <tr><td>2</td><td>Presupuesto</td><td>La obra y el diseño no superan el capital</td><td class="num">USD 4,595 M / 4,6 M</td></tr>
+            <tr><td>3</td><td>Cocheras exigidas</td><td>Se hacen las que piden los familiares</td><td class="num">9 ≥ 7</td></tr>
+            <tr><td>4</td><td>Subsuelo</td><td>No más cocheras de las que entran</td><td class="num">9 ≤ 26</td></tr>
+            <tr><td>5</td><td>Familiares</td><td>Al menos 25 % de las viviendas</td><td class="num">14 ≥ 10,75</td></tr>
+            <tr><td>6</td><td>Monoambientes</td><td>Como mucho 35 % de las viviendas</td><td class="num">0 ≤ 15,05</td></tr>
+            <tr><td>7</td><td>Tipologías</td><td>No más de 4 tipos distintos</td><td class="num">3 ≤ 4</td></tr>
+            <tr><td>8</td><td>Demanda</td><td>No más de lo que el mercado compra</td><td class="num">3 amb. 14 / 14</td></tr>
+            <tr><td>9</td><td>Lote mínimo</td><td>Si se abre un tipo, se hacen al menos unas pocas</td><td class="num">se cumple</td></tr>
+          </tbody></table></div>
+        <div class="pie"><span>Las que limitan: demanda de 3 ambientes y de locales</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Modelo · un ejemplo con números</div>
+        <h2>De un departamento a USD 964.440</h2>
+        <div class="cols">
+          <div class="tabla"><table>
+            <thead><tr><th>Un depto. de 2 ambientes</th><th class="n">USD</th></tr></thead>
+            <tbody>
+              <tr><td>Venta: 50 m² × 2.950</td><td class="n">147.500</td></tr>
+              <tr><td>Gastos de venta (8 %)</td><td class="n neg">−11.800</td></tr>
+              <tr><td>Obra: 61 m² × 1.420</td><td class="n neg">−86.620</td></tr>
+              <tr class="tot"><td>Margen de la unidad</td><td class="n">49.080</td></tr>
+            </tbody></table>
+            <p style="font-size:19px;margin-top:16px;color:var(--muted)">Los 61 m² son los 50 vendibles más 22 % de espacios comunes.</p></div>
+          <div class="tabla"><table>
+            <thead><tr><th>Ganancia del óptimo</th><th class="n">USD</th></tr></thead>
+            <tbody>
+              <tr><td>29 deptos. de 2 amb. × 49.080</td><td class="n">1.423.320</td></tr>
+              <tr><td>14 deptos. de 3 amb. × 70.200</td><td class="n">982.800</td></tr>
+              <tr><td>2 locales × 98.960</td><td class="n">197.920</td></tr>
+              <tr><td>9 cocheras × 5.600</td><td class="n">50.400</td></tr>
+              <tr><td>Diseño, terreno y costos fijos</td><td class="n neg">−1.690.000</td></tr>
+              <tr class="tot"><td>Ganancia</td><td class="n">964.440</td></tr>
+            </tbody></table></div>
+        </div>
+        <div class="pie"><span>El modelo elige las cantidades que maximizan esa cuenta</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Implementación</div>
+        <h2>De un Excel a una recomendación</h2>
+        <div class="flujo">
+          <div><b>Entrada</b>Excel o CSV con el proyecto y las tipologías, o carga en formulario</div>
+          <div><b>Validación</b>Columnas, signos, rangos y avisos de margen negativo</div>
+          <div><b>Modelo</b>MILP en PuLP, resuelto con HiGHS en ~20 ms</div>
+          <div><b>Análisis</b>Precios sombra, barridos, tornado, Monte Carlo, modelo estocástico</div>
+          <div><b>Salida</b>Mix, indicadores, recomendaciones escritas, Excel</div>
+        </div>
+        <p>Prototipo en Streamlit con cinco pestañas: Datos, Solución óptima, Sensibilidad, Robustez y Modelo. Ningún dato está fijo en el código.</p>
+        <div class="pie"><span>Demo en vivo: streamlit run app.py</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Resultado del caso base</div>
+        <h2>El mix óptimo</h2>
+        <div class="gran">
+          <div><div class="v">29</div><div class="l">departamentos de 2 ambientes</div></div>
+          <div><div class="v">14</div><div class="l">departamentos de 3 ambientes</div></div>
+          <div><div class="v">2</div><div class="l">locales en planta baja</div></div>
+          <div><div class="v">9</div><div class="l">cocheras</div></div>
+        </div>
+        <div class="kpis-s">
+          <div><b>USD 964.440</b>ganancia</div>
+          <div><b>12,3 %</b>margen sobre ventas</div>
+          <div><b>14,0 %</b>retorno sobre inversión</div>
+        </div>
+        <p>Sin monoambientes ni 4 ambientes.</p>
+        <div class="pie"><span>HiGHS · 0,02 s</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Resultado del caso base · corte</div>
+        <h2>Así queda el edificio óptimo</h2>
+        <div class="cols" style="grid-template-columns: 1.1fr 1fr">
+          <div id="s-edif"></div>
+          <div style="display:grid;gap:16px;align-content:start">
+            <p><b id="s-pisos"></b> pisos más planta baja: 29 departamentos de 2 ambientes, 14 de 3 ambientes y 2 locales.</p>
+            <p>El subsuelo usa 9 de sus 26 lugares. En total son 3.167 de los 3.200 m² construibles.</p>
+            <div class="leyenda" style="font-size:16px;flex-direction:column;gap:6px"><span><i class="sw e2"></i>2 ambientes</span><span><i class="sw e3"></i>3 ambientes</span><span><i class="sw el"></i>local</span><span><i class="sw ec"></i>cochera</span></div>
+          </div>
+        </div>
+        <div class="pie"><span>Dibujo ilustrativo: las áreas son las del modelo; los pisos suponen plantas de 232 m² vendibles</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Qué limita la solución</div>
+        <h2>Superficie y presupuesto se agotan casi a la vez</h2>
+        <div class="barras-uso" id="s-uso"></div>
+        <p>La relajación lineal gana USD 980.454 con 29,5 departamentos de 2 ambientes. Construir unidades enteras cuesta 1,7 %.</p>
+        <div class="pie"><span>Restricciones del MILP en el óptimo</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Cómo seguimos</div>
+        <h2>Tres análisis para tres preguntas</h2>
+        <div class="cajas">
+          <div class="caja"><div class="v">Sensibilidad</div><p>¿Y si cambia un dato? Barridos, tornado y puntos de equilibrio muestran qué mueve la ganancia y cuándo cambia el mix.</p></div>
+          <div class="caja"><div class="v">Post-óptimo</div><p>¿Cuánto vale aflojar un límite? Los precios sombra dicen cuánto rinde un m² o un dólar más, y hasta dónde vale.</p></div>
+          <div class="caja o"><div class="v">Robustez</div><p>¿Y si no sé cómo va a estar el mercado? Se simulan 2.000 escenarios y se compara el mix óptimo con uno pensado para el riesgo.</p></div>
+        </div>
+        <p>Todo se calcula en la app y se puede repetir con otros datos.</p>
+        <div class="pie"><span>Pestañas Sensibilidad y Robustez de la app</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Sensibilidad · precios sombra</div>
+        <h2>Un m² vale USD 443, pero solo si viene con presupuesto</h2>
+        <div class="cols c3">
+          <div id="s-dual"></div>
+          <div style="display:grid;gap:18px;align-content:start">
+            <p>El precio sombra dice que cada m² extra vale USD 443. En el modelo entero, 100 m² más no suman nada si no hay plata para construirlos.</p>
+            <p>Con 100 m² y USD 145.000 más, juntos, la ganancia sube USD 62.440.</p>
+            <p style="color:var(--muted);font-size:19px">En la relajación lineal, un dólar de presupuesto vale USD 0,25.</p>
+          </div>
+        </div>
+        <div class="pie"><span>Re-optimización del MILP con cada recurso ampliado</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Sensibilidad · barrido del presupuesto</div>
+        <h2>Cada dólar extra de presupuesto rinde menos</h2>
+        <div id="s-presu"></div>
+        <div class="pie"><span>27 re-optimizaciones del MILP moviendo solo el presupuesto</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Sensibilidad · tornado ±10 %</div>
+        <h2>Precios y costos de obra mandan</h2>
+        <div class="cols c3">
+          <div id="s-tornado"></div>
+          <div style="display:grid;gap:18px">
+            <p>La ganancia llega a cero si los precios caen <b>13,4 %</b> o si los costos suben <b>15,7 %</b>.</p>
+            <p>Recortar el presupuesto 10 % cuesta USD 251.000. Ampliarlo suma solo USD 98.000.</p>
+            <div class="leyenda" style="font-size:16px"><span><i style="background:var(--accent)"></i>factor −10 %</span><span><i style="background:var(--ochre)"></i>factor +10 %</span></div>
+          </div>
+        </div>
+        <div class="pie"><span>Cada barra re-resuelve el MILP</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Sensibilidad · barridos paramétricos</div>
+        <h2>El mix cambia con poco; la ganancia, no</h2>
+        <div class="tabla">
+          <table>
+            <thead><tr><th>Cambio</th><th>Nuevo mix (mono / 2 / 3 / 4 / local)</th><th class="n">Ganancia</th></tr></thead>
+            <tbody>
+              <tr><td>Caso base</td><td class="num">0 / 29 / 14 / 0 / 2</td><td class="n">964.440</td></tr>
+              <tr><td>Monoambiente a USD 3.150 el m² (+3,3 %)</td><td class="num">14 / 21 / 12 / 0 / 2</td><td class="n">967.776</td></tr>
+              <tr><td>4 ambientes a USD 2.825 el m² (+2,7 %)</td><td class="num">0 / 29 / 6 / 6 / 2</td><td class="n">965.850</td></tr>
+              <tr><td>Demanda de 3 ambientes de 14 a 10</td><td class="num">0 / 29 / 10 / 3 / 2</td><td class="n">932.680</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Hay muchas soluciones casi óptimas. El desarrollador puede ajustar el producto sin resignar ganancia.</p>
+        <div class="pie"><span>outputs/barrido_*.csv</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Robustez · 2.000 escenarios de mercado</div>
+        <h2>El óptimo de papel pierde plata en 1 de cada 5 escenarios</h2>
+        <div class="cols c3">
+          <div>
+            <div id="s-hist"></div>
+            <div class="leyenda" style="font-size:16px;margin-top:6px"><span><i style="background:var(--accent)"></i>determinístico</span><span><i style="background:var(--ochre)"></i>estocástico</span></div>
+          </div>
+          <div style="display:grid;gap:10px;align-content:start"><div class="tabla"><table id="s-tabla-rob"></table></div><p style="font-size:17px;color:var(--muted)">Valores en miles de USD</p></div>
+        </div>
+        <div class="pie"><span>Precios, demanda y costos aleatorios · lo no vendido se liquida con 25 % de descuento</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Robustez · los dos edificios</div>
+        <h2>Conviene un edificio más diversificado</h2>
+        <div class="cols par3" style="grid-template-columns: 1fr 1fr 350px; gap: 22px; align-items: end; padding-bottom: 8px">
+          <figure class="par" style="margin:0"><div id="s-edif-a"></div><figcaption>Mix óptimo · precios fijos</figcaption></figure>
+          <figure class="par" style="margin:0"><div id="s-edif-b"></div><figcaption class="hot">Mix robusto · para el riesgo</figcaption></figure>
+          <div style="display:grid;gap:12px;align-self:start">
+            <div class="tabla"><table>
+              <thead><tr><th>2.000 mercados</th><th class="n">Óptimo</th><th class="n">Robusto</th></tr></thead>
+              <tbody>
+                <tr><td>Ganancia en el papel</td><td class="n">964</td><td class="n">919</td></tr>
+                <tr><td>Ganancia promedio</td><td class="n">645</td><td class="n" style="color:var(--ochre)">704</td></tr>
+                <tr><td>Promedio del peor 10 %</td><td class="n">−763</td><td class="n" style="color:var(--ochre)">−572</td></tr>
+                <tr><td>Prob. de perder plata</td><td class="n">20,1 %</td><td class="n" style="color:var(--ochre)">15,1 %</td></tr>
+              </tbody></table></div>
+            <p style="font-size:13px;font-family:var(--font-mono);color:var(--muted)">miles de USD</p>
+            <p style="font-size:17px;line-height:1.4">Sumar 14 monoambientes reparte el riesgo de que una tipología no se venda: se resigna 5 % en el papel y se gana USD 59.000 más en promedio.</p>
+          </div>
+        </div>
+        <div class="pie"><span>Pisos ilustrativos (plantas de 232 m²)</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Robustez · modelo estocástico en dos etapas</div>
+        <h2>Bajo incertidumbre conviene diversificar</h2>
+        <p>El modelo estocástico propone 14 monoambientes, 21 de 2 ambientes, 12 de 3 ambientes, 2 locales y 6 cocheras.</p>
+        <div class="cajas">
+          <div class="caja"><div class="v">USD 59.000</div><p>VSS: lo que se gana en promedio por modelar la incertidumbre</p></div>
+          <div class="caja"><div class="v">USD 52.000</div><p>EVPI: lo que valdría conocer el mercado de antemano</p></div>
+          <div class="caja o"><div class="v">9 de 10</div><p>réplicas con muestras independientes eligen el mismo plan</p></div>
+        </div>
+        <p>La versión aversa al riesgo, con CVaR y λ = 0,5, llega al mismo plan.</p>
+        <div class="pie"><span>SAA · media − CVaR 10 %</span><span class="pg"></span></div>
+      </section>
+
+      <section class="slide">
+        <div class="kicker">Conclusiones</div>
+        <h2>Lo que aprendimos</h2>
+        <ul>
+          <li>El MILP da una respuesta concreta en milisegundos: qué construir, cuánto se gana y qué lo limita.</li>
+          <li>Superficie y presupuesto se negocian juntos o no rinden.</li>
+          <li>El margen de seguridad es de 13 % en precios y 16 % en costos.</li>
+          <li>El mix exacto es flexible: hay varias combinaciones casi igual de buenas.</li>
+          <li>Con mercado incierto, diversificar gana más en promedio y pierde menos seguido.</li>
+        </ul>
+        <div class="pie"><span>Próximos pasos: precios con elasticidad, flujo de fondos en el tiempo</span><span class="pg"></span></div>
+      </section>
+
+    </div>
+  </div>
+  <div class="mando">
+    <button id="ant" aria-label="Diapositiva anterior">← Anterior</button>
+    <span class="contador" id="contador">1 / 1</span>
+    <button id="sig" aria-label="Diapositiva siguiente">Siguiente →</button>
+    <button id="pantalla">Pantalla completa</button>
+    <span class="ayuda">Flechas del teclado para avanzar · F para pantalla completa</span>
+  </div>
+</main>
+
+<!-- ======================================================== SIMULADOR -->
+<main id="simulador" class="vista">
+<div class="sim">
+  <div class="sim-cab">
+    <h1>Simulador</h1>
+    <p>El mismo modelo del trabajo, corriendo en el navegador. Mové los parámetros y el mix óptimo se recalcula al instante. Con cinco tipologías se pueden revisar todas las combinaciones enteras, así que el resultado es el óptimo exacto. Coincide con PuLP y HiGHS en los 92 puntos de los barridos del informe.</p>
+  </div>
+
+  <div class="panel">
+    <form class="controles" id="f-opt" onsubmit="return false">
+      <h3>Escenario</h3>
+      <div class="ctrl"><label for="c-precios">Precios de venta <output id="o-precios"></output></label><input type="range" id="c-precios" min="80" max="120" step="1" value="100"><small>Todas las tipologías y las cocheras</small></div>
+      <div class="ctrl"><label for="c-costos">Costo de construcción <output id="o-costos"></output></label><input type="range" id="c-costos" min="85" max="125" step="1" value="100"></div>
+      <div class="ctrl"><label for="c-demanda">Demanda del mercado <output id="o-demanda"></output></label><input type="range" id="c-demanda" min="50" max="150" step="5" value="100"></div>
+      <div class="ctrl"><label for="c-sup">Superficie construible <output id="o-sup"></output></label><input type="range" id="c-sup" min="2400" max="4400" step="50" value="3200"></div>
+      <div class="ctrl"><label for="c-presu">Presupuesto de obra <output id="o-presu"></output></label><input type="range" id="c-presu" min="3400000" max="6000000" step="50000" value="4600000"></div>
+      <button type="button" id="reset-opt">Volver al caso base</button>
+    </form>
+
+    <div class="resultado">
+      <div class="titular">
+        <div><div class="l">Ganancia óptima</div><div class="v" id="r-gan"></div><div class="d" id="r-gan-d"></div></div>
+        <div><div class="l">Margen sobre ventas</div><div class="v" id="r-margen"></div></div>
+        <div><div class="l">Retorno sobre inversión</div><div class="v" id="r-roi"></div></div>
+        <div><div class="l">Viviendas</div><div class="v" id="r-viv"></div></div>
+      </div>
+      <div class="estado" id="r-estado"></div>
+      <div class="tarjeta">
+        <h3>Mix de unidades</h3>
+        <div class="tabla"><table id="r-mix"></table></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Uso de recursos</h3>
+        <div id="r-uso" style="display:grid;gap:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sim-cab" style="margin-top:24px">
+    <h1>Monte Carlo</h1>
+    <p>Compara dos planes en los mismos escenarios aleatorios: el óptimo del escenario de arriba y el plan del modelo estocástico del informe. Usa la misma lógica que <code>core/analysis.py</code> con otros números aleatorios, así que los resultados difieren unos pocos puntos de los del informe.</p>
+  </div>
+
+  <div class="panel">
+    <form class="controles" id="f-mc" onsubmit="return false">
+      <h3>Incertidumbre</h3>
+      <div class="ctrl"><label for="m-vol">Volatilidad del mercado <output id="o-vol"></output></label><input type="range" id="m-vol" min="0" max="20" step="1" value="8"><small>Desvío del factor común de precios</small></div>
+      <div class="ctrl"><label for="m-dem">Ruido de demanda <output id="o-dem"></output></label><input type="range" id="m-dem" min="0" max="40" step="1" value="20"></div>
+      <div class="ctrl"><label for="m-sesgo">Sobrecosto esperado de obra <output id="o-sesgo"></output></label><input type="range" id="m-sesgo" min="-5" max="10" step="1" value="3"></div>
+      <div class="ctrl"><label for="m-volc">Desvío del costo de obra <output id="o-volc"></output></label><input type="range" id="m-volc" min="0" max="15" step="1" value="6"></div>
+      <div class="ctrl"><label for="m-desc">Descuento de liquidación <output id="o-desc"></output></label><input type="range" id="m-desc" min="0" max="50" step="5" value="25"><small>Para lo que el mercado no absorbe</small></div>
+      <div class="ctrl"><label for="m-n">Escenarios</label>
+        <select id="m-n"><option value="1000">1.000</option><option value="2000" selected>2.000</option><option value="5000">5.000</option><option value="10000">10.000</option></select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="prim" id="m-semilla">Otra muestra</button>
+        <button type="button" id="reset-mc">Valores del informe</button>
+      </div>
+    </form>
+
+    <div class="resultado">
+      <div class="aviso" id="m-aviso" hidden></div>
+      <div class="tarjeta">
+        <h3>Distribución de la ganancia</h3>
+        <div id="m-hist"></div>
+        <div class="leyenda" id="m-ley"></div>
+      </div>
+      <div class="tarjeta">
+        <h3>Métricas de riesgo</h3>
+        <div class="tabla"><table id="m-tabla"></table></div>
+        <p class="nota" id="m-nota"></p>
+      </div>
+    </div>
+  </div>
+</div>
+</main>
+
+<script>
+/* Modelo de mix de unidades: réplica exacta del MILP de core/model.py.
+   Con 5 tipologías el espacio de soluciones enteras es chico (~250 mil combinaciones),
+   así que se recorre completo y el resultado es el óptimo exacto. */
+const TIPOS_BASE = [
+  {nombre: "Monoambiente", cat: "mono",      m2: 38, comun: 0.22, precio: 3050, costo: 1500, dem: 24, lote: 4, fijo: 15000, coch: 0},
+  {nombre: "2 ambientes",  cat: "chica",     m2: 50, comun: 0.22, precio: 2950, costo: 1420, dem: 30, lote: 4, fijo: 15000, coch: 0},
+  {nombre: "3 ambientes",  cat: "familiar",  m2: 72, comun: 0.22, precio: 2850, costo: 1350, dem: 14, lote: 4, fijo: 15000, coch: 0.5},
+  {nombre: "4 ambientes",  cat: "familiar",  m2: 95, comun: 0.22, precio: 2750, costo: 1300, dem: 6,  lote: 2, fijo: 20000, coch: 1},
+  {nombre: "Local PB",     cat: "comercial", m2: 80, comun: 0.05, precio: 2600, costo: 1100, dem: 2,  lote: 1, fijo: 10000, coch: 0},
+];
+const PARAMS_BASE = {sup: 3200, presu: 4600000, cochMax: 26, precioCoch: 30000, costoCoch: 22000,
+  terreno: 1300000, fijos: 350000, gv: 0.08, minFam: 0.25, maxMono: 0.35, maxTip: 4, desc: 0.25};
+
+function crearInstancia(m) {
+  m = Object.assign({precios: 1, costos: 1, demanda: 1, sup: PARAMS_BASE.sup, presu: PARAMS_BASE.presu}, m || {});
+  const tipos = TIPOS_BASE.map(t => Object.assign({}, t, {
+    precio: t.precio * m.precios, costo: t.costo * m.costos, dem: Math.floor(t.dem * m.demanda + 1e-9)}));
+  const p = Object.assign({}, PARAMS_BASE, {sup: m.sup, presu: m.presu,
+    precioCoch: PARAMS_BASE.precioCoch * m.precios, costoCoch: PARAMS_BASE.costoCoch * m.costos});
+  for (const t of tipos) {
+    t.m2c = t.m2 * (1 + t.comun);
+    t.ingreso = t.precio * t.m2 * (1 - p.gv);
+    t.obra = t.costo * t.m2c;
+    t.margen = t.ingreso - t.obra;
+  }
+  p.margenCoch = p.precioCoch * (1 - p.gv) - p.costoCoch;
+  return {tipos, p};
+}
+
+function optimizar(inst) {
+  const {tipos, p} = inst, n = tipos.length, EPS = 1e-9;
+  const x = new Array(n).fill(0);
+  let mejor = null;
+  function hoja(area, obra, fijo, margen, nTip, fam, mono, res, req) {
+    if (nTip > p.maxTip) return;
+    if (fam < p.minFam * res - EPS) return;
+    if (mono > p.maxMono * res + EPS) return;
+    const reqC = Math.ceil(req - EPS);
+    const cUp = Math.min(p.cochMax, Math.floor((p.presu - obra - fijo) / p.costoCoch + EPS));
+    if (cUp < reqC) return;
+    const c = p.margenCoch > 0 ? cUp : reqC;
+    const z = margen + p.margenCoch * c - fijo - p.terreno - p.fijos;
+    if (!mejor || z > mejor.z + 1e-6) mejor = {z, x: x.slice(), c};
+  }
+  function rec(i, area, obra, fijo, margen, nTip, fam, mono, res, req) {
+    if (i === n) return hoja(area, obra, fijo, margen, nTip, fam, mono, res, req);
+    const t = tipos[i];
+    x[i] = 0;
+    rec(i + 1, area, obra, fijo, margen, nTip, fam, mono, res, req);
+    if (t.lote > t.dem) return;
+    const esRes = t.cat !== "comercial";
+    for (let k = Math.max(t.lote, 1); k <= t.dem; k++) {
+      const a = area + t.m2c * k, o = obra + t.obra * k, f = fijo + t.fijo;
+      if (a > p.sup + EPS || o + f > p.presu + EPS) break;
+      x[i] = k;
+      rec(i + 1, a, o, f, margen + t.margen * k, nTip + 1,
+          fam + (t.cat === "familiar" ? k : 0), mono + (t.cat === "mono" ? k : 0),
+          res + (esRes ? k : 0), req + t.coch * k);
+    }
+    x[i] = 0;
+  }
+  rec(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  return mejor ? Object.assign(mejor, resumen(inst, mejor.x, mejor.c)) : null;
+}
+
+function resumen(inst, x, c) {
+  const {tipos, p} = inst;
+  let ventas = 0, obra = p.costoCoch * c, diseno = 0, area = 0, req = 0, fam = 0, mono = 0, res = 0, nTip = 0;
+  tipos.forEach((t, i) => {
+    ventas += t.precio * t.m2 * x[i]; obra += t.obra * x[i]; area += t.m2c * x[i]; req += t.coch * x[i];
+    if (x[i] > 0) { diseno += t.fijo; nTip++; }
+    if (t.cat === "familiar") fam += x[i];
+    if (t.cat === "mono") mono += x[i];
+    if (t.cat !== "comercial") res += x[i];
+  });
+  ventas += p.precioCoch * c;
+  const gastosVenta = ventas * p.gv;
+  const ganancia = ventas - gastosVenta - obra - diseno - p.terreno - p.fijos;
+  const inversion = obra + diseno + p.terreno + p.fijos;
+  return {ganancia, ventas, gastosVenta, obra, diseno, inversion, margenVentas: ganancia / ventas,
+    roi: ganancia / (inversion + gastosVenta), area, presupuestoUsado: obra + diseno, req, fam, mono, res, nTip,
+    viviendas: res, factible: area <= p.sup + 1e-6 && obra + diseno <= p.presu + 1e-6 && c <= p.cochMax && c >= Math.ceil(req - 1e-9)};
+}
+
+/* Monte Carlo: misma lógica que generar_escenarios y ganancia_en_escenarios (core/analysis.py). */
+function rng(seed) {
+  let a = seed >>> 0;
+  const u = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  let extra = null;
+  const normal = () => {
+    if (extra !== null) { const e = extra; extra = null; return e; }
+    let u1 = 0; while (u1 === 0) u1 = u();
+    const r = Math.sqrt(-2 * Math.log(u1)), th = 2 * Math.PI * u();
+    extra = r * Math.sin(th); return r * Math.cos(th);
+  };
+  return normal;
+}
+
+function simular(inst, planes, cfg) {
+  const {tipos, p} = inst, n = tipos.length;
+  const N = rng(cfg.semilla || 2026);
+  const out = planes.map(() => new Float64Array(cfg.n));
+  const fijosPlan = planes.map(pl => pl.x.reduce((s, xi, i) => s + (xi > 0 ? tipos[i].fijo : 0), 0) + p.terreno + p.fijos);
+  const obraPlan = planes.map(pl => pl.x.reduce((s, xi, i) => s + tipos[i].obra * xi, 0) + p.costoCoch * pl.c);
+  const precio = new Float64Array(n), dem = new Float64Array(n);
+  for (let s = 0; s < cfg.n; s++) {
+    const M = cfg.volMercado * N();
+    for (let i = 0; i < n; i++) precio[i] = 1 + M + 0.02 * N();
+    for (let i = 0; i < n; i++) dem[i] = Math.max(0, 1 + cfg.elasticidad * M + cfg.volDemanda * N()) * tipos[i].dem;
+    const costo = 1 + cfg.sesgoCosto + cfg.volCosto * N();
+    planes.forEach((pl, k) => {
+      let ing = 0;
+      for (let i = 0; i < n; i++) {
+        const X = pl.x[i]; if (!X) continue;
+        const v = Math.min(X, dem[i]);
+        ing += (v + (1 - cfg.desc) * (X - v)) * tipos[i].precio * tipos[i].m2 * (1 - p.gv) * precio[i];
+      }
+      ing += pl.c * p.precioCoch * (1 - p.gv) * (1 + M);
+      out[k][s] = ing - costo * obraPlan[k] - fijosPlan[k];
+    });
+  }
+  return out.map(metricas);
+}
+
+function metricas(g) {
+  const a = Array.from(g).sort((u, v) => u - v), n = a.length;
+  const q = f => { const h = (n - 1) * f, lo = Math.floor(h); return a[lo] + (a[Math.min(lo + 1, n - 1)] - a[lo]) * (h - lo); };
+  const media = a.reduce((s, v) => s + v, 0) / n;
+  const desvio = Math.sqrt(a.reduce((s, v) => s + (v - media) ** 2, 0) / n);
+  const p10 = q(0.10), cola = a.filter(v => v <= p10);
+  return {valores: a, media, desvio, p05: q(0.05), p10, p50: q(0.5), p95: q(0.95),
+    cvar10: cola.reduce((s, v) => s + v, 0) / cola.length, probPerdida: a.filter(v => v < 0).length / n};
+}
+if (typeof module !== "undefined") module.exports = {TIPOS_BASE, PARAMS_BASE, crearInstancia, optimizar, resumen, simular, metricas};
+
+</script>
+<script>
+(function () {
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt0 = new Intl.NumberFormat("es-AR", {maximumFractionDigits: 0});
+const fmt1 = new Intl.NumberFormat("es-AR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const usd = v => (v < 0 ? "−" : "") + "USD " + fmt0.format(Math.abs(Math.round(v)));
+const pct = (v, d = 1) => (d ? fmt1.format(v * 100) : fmt0.format(v * 100)) + " %";
+const fmt2 = new Intl.NumberFormat("es-AR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const miles = v => (v < 0 ? "−" : "") + fmt0.format(Math.abs(v) / 1000) + " mil";
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function svg(cont, w, h) {
+  cont.innerHTML = "";
+  return el("svg", {viewBox: `0 0 ${w} ${h}`, class: "chart", role: "img"}, cont);
+}
+function ticks(lo, hi, n) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+
+/* ---------------- Datos del informe (outputs/ de experimentos.py) ---------------- */
+const R = {
+  margenM2: [["Monoambiente", 800.0], ["2 ambientes", 804.6], ["3 ambientes", 799.2], ["4 ambientes", 773.8], ["Local PB", 1178.1]],
+  tornado: [["Precios de venta", -720940, 720940], ["Costo de construcción", 607673, -640720], ["Presupuesto de obra", -251000, 98392],
+    ["Costo del terreno", 130000, -130000], ["Superficie construible", -136520, 0], ["Gastos de venta", 62690, -62690],
+    ["Demanda (todas)", -72616, 1240], ["% mínimo familiares", 0, 0]],
+  presupuesto: [[3.4,296560],[3.5,345640],[3.6,415840],[3.7,464920],[3.8,519600],[3.9,568680],[4.0,638880],[4.1,687960],[4.2,742640],[4.3,807240],[4.4,860680],[4.5,909760],[4.6,964440],[4.7,986840],[4.8,1014840],[4.9,1037240],[5.0,1059640],[5.1,1067920],[5.2,1067920],[5.3,1067920],[5.4,1067920],[5.5,1067920],[5.6,1067920],[5.7,1067920],[5.8,1067920],[5.9,1067920],[6.0,1067920]],
+  hist: {desde: -1600000, paso: 200000,
+    det: [8,10,18,24,43,65,95,131,146,181,184,207,199,209,159,123,81,52,19,23,7,4],
+    sto: [4,7,13,15,21,51,75,111,154,186,203,240,235,206,174,124,84,40,21,19,7,2]},
+  rob: {det: {media: 645082, p05: -639549, p50: 669404, p95: 1830361, cvar10: -762835, perd: 0.201},
+        sto: {media: 704142, p05: -446048, p50: 729774, p95: 1769182, cvar10: -571882, perd: 0.151}},
+  uso: [["Superficie construible", 3166.76, 3200, "m²"], ["Presupuesto de obra", 4594956, 4600000, "USD"],
+    ["Demanda de 3 ambientes", 14, 14, "u."], ["Demanda de locales", 2, 2, "u."], ["Demanda de 2 ambientes", 29, 30, "u."], ["Subsuelo (cocheras)", 9, 26, "u."]],
+};
+
+/* ---------------- Gráficos ---------------- */
+function barrasV(cont, datos, o) {
+  const W = o.w || 640, H = o.h || 260, m = {l: 54, r: 10, t: 22, b: 34};
+  const s = svg(cont, W, H), max = Math.max(...datos.map(d => d[1])) * 1.1;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / datos.length;
+  ticks(0, max, 4).forEach(v => {
+    const y = m.t + ih - v / max * ih;
+    el("line", {x1: m.l, x2: W - m.r, y1: y, y2: y, class: "grid"}, s);
+    el("text", {x: m.l - 8, y: y + 4, "text-anchor": "end"}, s, fmt0.format(v));
+  });
+  datos.forEach((d, i) => {
+    const h = d[1] / max * ih, x = m.l + i * bw + bw * 0.2;
+    el("rect", {x, y: m.t + ih - h, width: bw * 0.6, height: h, class: d[1] > 1000 ? "b2" : "b1", rx: 2}, s);
+    el("text", {x: x + bw * 0.3, y: m.t + ih - h - 6, "text-anchor": "middle", class: "val"}, s, fmt0.format(d[1]));
+    el("text", {x: x + bw * 0.3, y: H - 12, "text-anchor": "middle", class: "lab"}, s, d[0]);
+  });
+}
+
+function tornado(cont, datos, o) {
+  const W = o.w || 640, rowH = o.rowH || 30, m = {l: o.l || 170, r: 16, t: 8, b: 28};
+  const H = m.t + m.b + rowH * datos.length, s = svg(cont, W, H);
+  const lim = 800000, iw = W - m.l - m.r, X = v => m.l + (v + lim) / (2 * lim) * iw;
+  [-800000, -400000, 0, 400000, 800000].forEach(v => {
+    el("line", {x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, class: v === 0 ? "cero" : "grid"}, s);
+    el("text", {x: X(v), y: H - 8, "text-anchor": "middle"}, s, v === 0 ? "0" : (v > 0 ? "+" : "−") + fmt0.format(Math.abs(v) / 1000) + " mil");
+  });
+  datos.forEach((d, i) => {
+    const y = m.t + i * rowH + rowH * 0.18, h = rowH * 0.64;
+    el("text", {x: m.l - 10, y: y + h / 2 + 4, "text-anchor": "end", class: "lab"}, s, d[0]);
+    [[d[1], "b1"], [d[2], "b2"]].forEach(([v, c]) => {
+      if (!v) return;
+      el("rect", {x: Math.min(X(0), X(v)), y, width: Math.abs(X(v) - X(0)), height: h, class: c}, s);
+    });
+  });
+}
+
+function linea(cont, pts, o) {
+  const W = o.w || 640, H = o.h || 260, m = {l: 64, r: 16, t: 16, b: 34};
+  const s = svg(cont, W, H);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = 0, y1 = Math.max(...ys) * 1.12;
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (H - m.t - m.b);
+  ticks(y0, y1, 4).forEach(v => {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: "grid"}, s);
+    el("text", {x: m.l - 8, y: Y(v) + 4, "text-anchor": "end"}, s, fmt0.format(v / 1000) + " mil");
+  });
+  o.xt.forEach(v => el("text", {x: X(v), y: H - 10, "text-anchor": "middle"}, s, o.xf(v)));
+  const d = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" ");
+  el("path", {d: d + ` L${X(x1)} ${Y(0)} L${X(x0)} ${Y(0)} Z`, class: "area"}, s);
+  el("path", {d, class: "linea"}, s);
+  if (o.marca) {
+    const p = pts.find(q => q[0] === o.marca);
+    el("line", {x1: X(p[0]), x2: X(p[0]), y1: m.t, y2: H - m.b, class: "marca-v"}, s);
+    el("circle", {cx: X(p[0]), cy: Y(p[1]), r: 4.5, class: "punto"}, s);
+    el("text", {x: X(p[0]) - 8, y: Y(p[1]) - 10, "text-anchor": "end", class: "marca-t"}, s, o.marcaTxt);
+  }
+}
+
+function histograma(cont, series, o) {
+  // series: [{counts, cls}], bins desde/paso comunes
+  const W = o.w || 640, H = o.h || 260, m = {l: 44, r: 12, t: 12, b: 34};
+  const s = svg(cont, W, H), nb = series[0].counts.length;
+  const max = Math.max(...series.flatMap(x => x.counts)) * 1.1;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / nb, sw = bw * 0.84 / series.length;
+  ticks(0, max, 4).forEach(v => {
+    const y = m.t + ih - v / max * ih;
+    el("line", {x1: m.l, x2: W - m.r, y1: y, y2: y, class: "grid"}, s);
+    el("text", {x: m.l - 8, y: y + 4, "text-anchor": "end"}, s, fmt0.format(v));
+  });
+  series.forEach((se, k) => se.counts.forEach((c, i) => {
+    const h = c / max * ih;
+    if (h > 0) el("rect", {x: m.l + i * bw + bw * 0.08 + k * sw, y: m.t + ih - h, width: sw, height: h, class: se.cls}, s);
+  }));
+  const X = v => m.l + (v - o.desde) / o.paso * bw;
+  if (o.desde < 0 && o.desde + nb * o.paso > 0) {
+    el("line", {x1: X(0), x2: X(0), y1: m.t, y2: m.t + ih, class: "cero"}, s);
+  }
+  const fin = o.desde + nb * o.paso;
+  ticks(o.desde, fin, 6).forEach(v => el("text", {x: X(v), y: H - 10, "text-anchor": "middle"}, s,
+    v === 0 ? "0" : (v < 0 ? "−" : "") + fmt1.format(Math.abs(v) / 1e6).replace(",0", "") + " M"));
+}
+
+/* ---------------- Fórmulas ---------------- */
+const OBJ = `max <i>Z</i> = Σ<sub>t</sub> <i>g<sub>t</sub> x<sub>t</sub></i> + <i>g<sub>c</sub> c</i> − Σ<sub>t</sub> <i>f<sub>t</sub> y<sub>t</sub></i> − <i>K</i>`;
+const RES = [
+  ["Superficie", "Σ<sub>t</sub> <i>a<sub>t</sub></i>(1 + <i>α<sub>t</sub></i>) <i>x<sub>t</sub></i> ≤ <i>S</i>"],
+  ["Presupuesto", "Σ<sub>t</sub> <i>k<sub>t</sub> a<sub>t</sub></i>(1 + <i>α<sub>t</sub></i>) <i>x<sub>t</sub></i> + <i>k<sub>c</sub> c</i> + Σ<sub>t</sub> <i>f<sub>t</sub> y<sub>t</sub></i> ≤ <i>B</i>"],
+  ["Cocheras exigidas", "<i>c</i> ≥ Σ<sub>t</sub> <i>r<sub>t</sub> x<sub>t</sub></i>"],
+  ["Capacidad del subsuelo", "<i>c</i> ≤ <i>C</i>"],
+  ["Mínimo de familiares", "Σ<sub>t∈F</sub> <i>x<sub>t</sub></i> ≥ <i>π<sub>F</sub></i> Σ<sub>t∈R</sub> <i>x<sub>t</sub></i>"],
+  ["Máximo de monoambientes", "Σ<sub>t∈M</sub> <i>x<sub>t</sub></i> ≤ <i>π<sub>M</sub></i> Σ<sub>t∈R</sub> <i>x<sub>t</sub></i>"],
+  ["Tipologías distintas", "Σ<sub>t</sub> <i>y<sub>t</sub></i> ≤ <i>N</i>"],
+  ["Demanda y activación", "<i>x<sub>t</sub></i> ≤ <i>D<sub>t</sub> y<sub>t</sub></i>  ∀<i>t</i>"],
+  ["Lote mínimo", "<i>x<sub>t</sub></i> ≥ <i>L<sub>t</sub> y<sub>t</sub></i>  ∀<i>t</i>"],
+];
+const filas = RES.map((r, i) => `<div class="r"><span>(${i + 1})</span><span>${r[0]}</span><span>${r[1]}</span></div>`).join("");
+$("formula-informe").innerHTML = `<div class="obj">${OBJ}</div>${filas}<div class="r"><span></span><span>Dominio</span><span><i>x<sub>t</sub></i>, <i>c</i> ∈ ℤ<sub>≥0</sub>, <i>y<sub>t</sub></i> ∈ {0, 1}</span></div>`;
+$("formula-slide-obj").innerHTML = `<div style="font-size:26px;white-space:nowrap">${OBJ}</div>`;
+$("formula-slide-res").innerHTML = filas;
+
+/* ---------------- Tablas del informe ---------------- */
+$("tabla-tipologias").innerHTML = `<thead><tr><th>Tipología</th><th class="n">m² propios</th><th class="n">Común</th><th class="n">Precio USD/m²</th><th class="n">Costo USD/m²</th><th class="n">Demanda</th><th class="n">Lote mín.</th><th class="n">Diseño USD</th><th class="n">Cocheras/u.</th></tr></thead><tbody>` +
+  TIPOS_BASE.map(t => `<tr><td>${t.nombre}</td><td class="n">${t.m2}</td><td class="n">${fmt0.format(t.comun * 100)} %</td><td class="n">${fmt0.format(t.precio)}</td><td class="n">${fmt0.format(t.costo)}</td><td class="n">${t.dem}</td><td class="n">${t.lote}</td><td class="n">${fmt0.format(t.fijo)}</td><td class="n">${fmt1.format(t.coch)}</td></tr>`).join("") + "</tbody>";
+
+const base = optimizar(crearInstancia());
+const instBase = crearInstancia();
+(function tablaMix() {
+  let h = `<thead><tr><th>Tipología</th><th class="n">Unidades</th><th class="n">m² construidos</th><th class="n">Ingreso neto USD</th><th class="n">Costo de obra USD</th><th class="n">Margen USD</th></tr></thead><tbody>`;
+  instBase.tipos.forEach((t, i) => {
+    const x = base.x[i];
+    h += `<tr${x ? ' class="sel"' : ""}><td>${t.nombre}</td><td class="n">${x}</td><td class="n">${fmt0.format(t.m2c * x)}</td><td class="n">${fmt0.format(t.ingreso * x)}</td><td class="n">${fmt0.format(t.obra * x)}</td><td class="n">${fmt0.format(t.margen * x)}</td></tr>`;
+  });
+  const p = instBase.p;
+  h += `<tr class="sel"><td>Cocheras</td><td class="n">${base.c}</td><td class="n">–</td><td class="n">${fmt0.format(p.precioCoch * (1 - p.gv) * base.c)}</td><td class="n">${fmt0.format(p.costoCoch * base.c)}</td><td class="n">${fmt0.format(p.margenCoch * base.c)}</td></tr></tbody>`;
+  $("tabla-mix").innerHTML = h;
+})();
+$("tabla-restricciones").innerHTML = `<thead><tr><th>Restricción</th><th class="n">Uso</th><th class="n">Límite</th><th class="n">Holgura</th><th></th></tr></thead><tbody>` +
+  R.uso.map(u => { const lleno = u[2] - u[1] < 1e-6; return `<tr><td>${u[0]}</td><td class="n">${fmt0.format(u[1])}</td><td class="n">${fmt0.format(u[2])}</td><td class="n">${fmt0.format(u[2] - u[1])}</td><td>${lleno ? '<span class="chip activa">activa</span>' : ""}</td></tr>`; }).join("") + "</tbody>";
+
+function tablaRiesgo(a, b, nombres, corto) {
+  const m = corto ? miles : usd;
+  const f = [["Ganancia media", "media", m], ["Percentil 5", "p05", m], ["Mediana", "p50", m], ["Percentil 95", "p95", m],
+    [corto ? "CVaR 10 %" : "CVaR 10 % (promedio del peor 10 %)", "cvar10", m], ["Prob. de pérdida", "perd", v => pct(v)]];
+  return `<thead><tr><th>Métrica</th><th class="n">${nombres[0]}</th><th class="n">${nombres[1]}</th></tr></thead><tbody>` +
+    f.map(r => `<tr><td>${r[0]}</td><td class="n">${r[2](a[r[1]])}</td><td class="n">${r[2](b[r[1]])}</td></tr>`).join("") + "</tbody>";
+}
+$("tabla-robustez").innerHTML = tablaRiesgo(R.rob.det, R.rob.sto, ["Determinístico", "Estocástico"]);
+$("s-tabla-rob").innerHTML = tablaRiesgo(R.rob.det, R.rob.sto, ["Determ.", "Estoc."], true);
+
+$("s-uso").innerHTML = R.uso.map(u => {
+  const f = u[1] / u[2], lleno = f > 0.985;
+  const v = u[3] === "USD" ? pct(f) : u[3] === "m²" ? pct(f) : `${u[1]} / ${u[2]}`;
+  return `<div class="uso"><span>${u[0]}</span><span class="pista"><i class="${lleno ? "lleno" : ""}" style="width:${(f * 100).toFixed(1)}%"></i></span><span class="num">${v}</span></div>`;
+}).join("");
+
+/* Gráficos del informe y la presentación */
+const histDatos = [{counts: R.hist.det, cls: "b1"}, {counts: R.hist.sto, cls: "b2"}];
+barrasV($("g-margen"), R.margenM2, {w: 900, h: 260});
+tornado($("g-tornado"), R.tornado, {w: 900, rowH: 34, l: 180});
+histograma($("g-hist"), histDatos, {w: 900, h: 280, desde: R.hist.desde, paso: R.hist.paso});
+tornado($("s-tornado"), R.tornado, {w: 640, rowH: 44, l: 200});
+histograma($("s-hist"), histDatos, {w: 640, h: 360, desde: R.hist.desde, paso: R.hist.paso});
+
+/* ---------------- Dibujos: edificio, plantas, rankings, dual, presupuesto ---------------- */
+const PLANTA_M2 = 232;
+function repartir(x) {
+  const lista = [];
+  [3, 2, 1, 0].forEach(i => { for (let k = 0; k < x[i]; k++) lista.push(i); });
+  const total = lista.reduce((s, i) => s + TIPOS_BASE[i].m2, 0);
+  const F = Math.max(1, Math.ceil(total / PLANTA_M2));
+  const pisos = Array.from({length: F}, () => []);
+  lista.forEach((i, k) => pisos[k % F].push(i));
+  pisos.forEach(p => p.sort((a, b) => b - a));
+  const w = p => p.reduce((s, i) => s + TIPOS_BASE[i].m2, 0);
+  return pisos.sort((a, b) => w(b) - w(a));
+}
+function hatch(s, id) {
+  const d = el("defs", {}, s);
+  const p = el("pattern", {id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"}, d);
+  el("line", {x1: 0, y1: 0, x2: 0, y2: 6, class: "hl"}, p);
+}
+function edificio(cont, id, plan, o) {
+  o = o || {};
+  const S = o.S || 1.9, H = o.H || 28, x0 = 46, cap = 26, M = TIPOS_BASE;
+  const pisos = repartir(plan.x), F = pisos.length;
+  const ancho = p => p.reduce((s, i) => s + M[i].m2, 0) * S;
+  const W = Math.max(PLANTA_M2 * S, ...pisos.map(ancho));
+  const top = 8, yPB = top + F * H, yG = yPB + H, hSS = H * 1.6;
+  const vbW = x0 + W + (o.cota ? 150 : 30), vbH = yG + hSS + 34;
+  const s = svg(cont, vbW, vbH);
+  s.setAttribute("preserveAspectRatio", "xMidYMax meet");
+  s.setAttribute("aria-label", "Corte del edificio con sus unidades");
+  s.style.height = (o.alto || 420) + "px";
+  hatch(s, id + "-h");
+  const dE = el("defs", {}, s);
+  const pe = el("pattern", {id: id + "-e", width: 10, height: 10, patternUnits: "userSpaceOnUse", patternTransform: "rotate(-45)"}, dE);
+  el("line", {x1: 0, y1: 0, x2: 0, y2: 10, class: "hl2"}, pe);
+  el("rect", {x: 0, y: yG, width: vbW, height: vbH - yG, fill: `url(#${id}-e)`}, s);
+  el("rect", {x: x0 - 4, y: yG, width: W + 8, height: hSS + 5, class: "fondo"}, s);
+  el("rect", {x: x0 - 13, y: top - 4, width: 8, height: yG + hSS - top + 6, class: "u", fill: `url(#${id}-h)`}, s);
+  const cls = ["em", "e2", "e3", "e4"], tag = ["M", "2A", "3A", "4A"];
+  pisos.forEach((p, fi) => {
+    const y = yPB - (fi + 1) * H;
+    el("text", {x: x0 - 20, y: y + H / 2 + 4, "text-anchor": "end", class: "sm"}, s, "P" + (fi + 1));
+    let x = x0;
+    p.forEach(i => {
+      const w = M[i].m2 * S;
+      const r = el("rect", {x: x + 1, y: y + 2, width: w - 2, height: H - 3, class: "u " + cls[i]}, s);
+      if (i === 2) r.setAttribute("fill", `url(#${id}-h)`);
+      const tx = el("text", {x: x + w / 2, y: y + H / 2 + 4, "text-anchor": "middle", class: "tt" + (i === 3 ? " on-dark" : "")}, s, tag[i]);
+      if (i === 2) tx.setAttribute("style", "stroke:var(--surface);stroke-width:4px;paint-order:stroke");
+      x += w;
+    });
+    el("line", {x1: x0, x2: x0 + ancho(p), y1: y + H, y2: y + H, class: "piso"}, s);
+    el("line", {x1: x0, x2: x0 + ancho(p), y1: y, y2: y, class: "piso-top"}, s);
+  });
+  let x = x0;
+  el("text", {x: x0 - 20, y: yPB + H / 2 + 4, "text-anchor": "end", class: "sm"}, s, "PB");
+  for (let k = 0; k < plan.x[4]; k++) {
+    const w = 80 * S;
+    el("rect", {x: x + 1, y: yPB + 2, width: w - 2, height: H - 3, class: "u el"}, s);
+    el("text", {x: x + w / 2, y: yPB + H / 2 + 4, "text-anchor": "middle", class: "tt on-dark"}, s, "LOCAL");
+    x += w;
+  }
+  el("rect", {x: x + 1, y: yPB + 2, width: 40 * S - 2, height: H - 3, class: "hall"}, s);
+  el("text", {x: x + 20 * S, y: yPB + H / 2 + 4, "text-anchor": "middle", class: "sm"}, s, "hall");
+  el("line", {x1: 0, x2: vbW, y1: yG, y2: yG, class: "tierra"}, s);
+  el("text", {x: x0 - 20, y: yG + hSS / 2 + 4, "text-anchor": "end", class: "sm"}, s, "SS");
+  const porFila = Math.ceil(cap / 2), sw = W / porFila;
+  for (let j = 0; j < cap; j++) {
+    const fila = Math.floor(j / porFila), col = j % porFila;
+    el("rect", {x: x0 + col * sw + 2, y: yG + 5 + fila * (hSS / 2 - 2) + 2, width: sw - 4, height: hSS / 2 - 9, class: j < plan.c ? "u ec" : "ecv"}, s);
+  }
+  el("rect", {x: x0, y: yG, width: W, height: hSS, class: "suelo"}, s);
+  if (o.cota) {
+    const cx = x0 + W + 26;
+    el("line", {x1: cx, x2: cx, y1: top, y2: yG, class: "cota"}, s);
+    [top, yG].forEach(yy => el("line", {x1: cx - 6, x2: cx + 6, y1: yy + 6, y2: yy - 6, class: "cota"}, s));
+    el("text", {x: cx + 12, y: (top + yG) / 2 - 6, class: "hot"}, s, `${F} pisos + PB`);
+    o.cota.forEach((t, k) => el("text", {x: cx + 12, y: (top + yG) / 2 + 14 + k * 18, class: "sm"}, s, t));
+  }
+  return F;
+}
+function plantas(cont, maxW, id) {
+  const K = 55, M = TIPOS_BASE, cls = ["em", "e2", "e3", "e4", "el"];
+  const s = svg(cont, 330, 10);
+  s.style.maxWidth = (maxW || 420) + "px";
+  hatch(s, id + "-h");
+  let y = 6;
+  M.forEach((t, i) => {
+    const w = Math.sqrt(1.5 * t.m2 * K), h = w / 1.5;
+    const r = el("rect", {x: 1, y, width: w, height: h, class: "u " + cls[i]}, s);
+    if (i === 2) r.setAttribute("fill", `url(#${id}-h)`);
+    el("text", {x: w + 14, y: y + h / 2 - 1, class: "lg"}, s, t.nombre);
+    el("text", {x: w + 14, y: y + h / 2 + 17, class: "sm"}, s, t.m2 + " m²");
+    y += h + 14;
+  });
+  s.setAttribute("viewBox", `0 0 330 ${y}`);
+}
+function ranking(cont) {
+  const W = 760, H = 380, s = svg(cont, W, H);
+  const d = instBase.tipos.map(t => ({n: t.nombre, a: t.margen / t.m2c, b: t.margen / t.obra}));
+  const ra = d.slice().sort((p, q) => q.a - p.a), rb = d.slice().sort((p, q) => q.b - p.b);
+  const xa = 270, xb = 500, y0 = 100, dy = 58;
+  el("text", {x: xa, y: 26, "text-anchor": "end", class: "tt"}, s, "MARGEN POR m² CONSTRUIDO");
+  el("text", {x: xa, y: 46, "text-anchor": "end", class: "sm"}, s, "USD · si limita la superficie");
+  el("text", {x: xb, y: 26, class: "tt"}, s, "MARGEN POR USD DE OBRA");
+  el("text", {x: xb, y: 46, class: "sm"}, s, "USD · si limita el presupuesto");
+  [xa, xb].forEach(x => el("line", {x1: x, x2: x, y1: y0 - 20, y2: y0 + dy * 4 + 20, class: "eje"}, s));
+  d.forEach(p => {
+    const ya = y0 + ra.indexOf(p) * dy, yb = y0 + rb.indexOf(p) * dy;
+    const k = p.n === "Monoambiente" ? "hot" : p.n === "4 ambientes" ? "ink" : "mute";
+    el("line", {x1: xa, y1: ya, x2: xb, y2: yb, class: "sl-" + k}, s);
+    [[xa, ya], [xb, yb]].forEach(([x, y]) => el("circle", {cx: x, cy: y, r: 5.5, class: "d-" + k}, s));
+    const cl = "lg" + (k === "hot" ? " hot" : k === "ink" ? " strong" : "");
+    el("text", {x: xa - 16, y: ya + 5, "text-anchor": "end", class: cl}, s, `${p.n}  ${fmt0.format(p.a)}`);
+    el("text", {x: xb + 16, y: yb + 5, class: cl}, s, `${fmt2.format(p.b)}  ${p.n}`);
+  });
+}
+function dual(cont) {
+  const W = 760, H = 320, s = svg(cont, W, H);
+  const zb = base.z, z = o => optimizar(crearInstancia(o)).z - zb;
+  const d = [
+    {n: "Lo que predice el precio sombra", s: "100 m² × USD 443", v: 100 * 443.1356, k: "pred"},
+    {n: "Modelo entero: +100 m²", s: "sin más presupuesto", v: z({sup: 3300}), k: ""},
+    {n: "Modelo entero: +400 m²", s: "sin más presupuesto", v: z({sup: 3600}), k: ""},
+    {n: "Modelo entero: +100 m² y +USD 145.000", s: "superficie con presupuesto", v: z({sup: 3300, presu: 4745000}), k: "hot"}];
+  const x0 = 390, xm = 730, max = 70000, X = v => x0 + v / max * (xm - x0);
+  el("text", {x: x0, y: 16, class: "sm"}, s, "GANANCIA ADICIONAL · USD");
+  [0, 20000, 40000, 60000].forEach(v => {
+    el("line", {x1: X(v), x2: X(v), y1: 28, y2: H - 28, class: v ? "grid" : "cero"}, s);
+    el("text", {x: X(v), y: H - 8, "text-anchor": "middle", class: "sm"}, s, fmt0.format(v));
+  });
+  d.forEach((r, i) => {
+    const y = 50 + i * 68;
+    el("text", {x: 0, y: y + 8, class: "lg" + (r.k === "hot" ? " hot" : "")}, s, r.n);
+    el("text", {x: 0, y: y + 28, class: "sm"}, s, r.s);
+    if (r.v > 1) {
+      el("rect", {x: x0, y: y - 8, width: X(r.v) - x0, height: 30, class: "barra " + r.k}, s);
+      el("text", {x: X(r.v) + 10, y: y + 13, class: "lg strong" + (r.k === "hot" ? " hot" : "")}, s, fmt0.format(Math.round(r.v)));
+    } else el("text", {x: x0 + 10, y: y + 13, class: "lg strong"}, s, "0");
+  });
+}
+function presupuestoTramos(cont, alto) {
+  const W = 900, H = 370, m = {l: 64, r: 16, t: 84, b: 46}, s = svg(cont, W, H);
+  if (alto) s.style.height = alto + "px";
+  const X = p => m.l + (p - 3.4) / 2.6 * (W - m.l - m.r), Y = v => m.t + (1 - v / 1200000) * (H - m.t - m.b);
+  [0, 300000, 600000, 900000, 1200000].forEach(v => {
+    el("line", {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: v ? "grid" : "cero"}, s);
+    el("text", {x: m.l - 8, y: Y(v) + 4, "text-anchor": "end"}, s, v ? fmt0.format(v / 1000) + " mil" : "0");
+  });
+  [3.5, 4, 4.5, 5, 5.5, 6].forEach(v => el("text", {x: X(v), y: H - 22, "text-anchor": "middle"}, s, fmt1.format(v) + " M"));
+  el("text", {x: W - m.r, y: H - 4, "text-anchor": "end", class: "sm"}, s, "PRESUPUESTO DE OBRA · USD");
+  const tramos = [[3.4, 4.6, "Limita el presupuesto", "0,56 USD por USD"], [4.6, 5.1, "Superficie llena", "0,21"], [5.1, 6.0, "Nada por construir", "0,00"]];
+  tramos.forEach(([a, b, t, sub], i) => {
+    if (i) el("line", {x1: X(a), x2: X(a), y1: m.t - 54, y2: H - m.b, class: "tramo" + (i === 1 ? " hot" : "")}, s);
+    const cx = (X(a) + X(b)) / 2;
+    el("text", {x: cx, y: m.t - 40, "text-anchor": "middle", class: "tt"}, s, t);
+    el("text", {x: cx, y: m.t - 22, "text-anchor": "middle", class: "sm"}, s, sub);
+  });
+  const pts = R.presupuesto.map(([p, g]) => `${X(p).toFixed(1)},${Y(g).toFixed(1)}`).join(" ");
+  el("polyline", {points: pts, class: "linea"}, s);
+  R.presupuesto.forEach(([p, g]) => el("circle", {cx: X(p), cy: Y(g), r: 3, class: "punto"}, s));
+  el("circle", {cx: X(4.6), cy: Y(964440), r: 7, class: "d-hot"}, s);
+  el("text", {x: X(4.6) + 14, y: Y(964440) + 30, class: "hot"}, s, "caso base · USD 964 mil");
+}
+(function dibujos() {
+  const OPT = {x: base.x, c: base.c}, ROB = {x: [14, 21, 12, 0, 2], c: 6};
+  plantas($("g-plantas"), 420, "pg"); plantas($("s-plantas"), 400, "ps");
+  ranking($("g-slope")); ranking($("s-slope"));
+  dual($("g-dual")); dual($("s-dual"));
+  presupuestoTramos($("g-presupuesto")); presupuestoTramos($("s-presu"), 380);
+  edificio($("g-edif"), "g1", OPT, {cota: ["3.167 m²", "de 3.200"], alto: 440});
+  const F = edificio($("s-edif"), "s1", OPT, {cota: ["3.167 m²", "de 3.200"], alto: 440});
+  $("s-pisos").textContent = F;
+  edificio($("g-edif-a"), "g2", OPT, {S: 1.5, H: 24, alto: 340});
+  edificio($("g-edif-b"), "g3", ROB, {S: 1.5, H: 24, alto: 340});
+  edificio($("s-edif-a"), "s2", OPT, {S: 1.7, H: 26, alto: 440});
+  edificio($("s-edif-b"), "s3", ROB, {S: 1.7, H: 26, alto: 440});
+  $("s-tabla-tip").innerHTML = `<thead><tr><th>Tipología</th><th class="n">m²</th><th class="n">Venta USD/m²</th><th class="n">Obra USD/m²</th><th class="n">Demanda</th><th class="n">Lote</th></tr></thead><tbody>` +
+    TIPOS_BASE.map(t => `<tr><td>${t.nombre}</td><td class="n">${t.m2}</td><td class="n">${fmt0.format(t.precio)}</td><td class="n">${fmt0.format(t.costo)}</td><td class="n">${t.dem}</td><td class="n">${t.lote}</td></tr>`).join("") + "</tbody>";
+})();
+
+/* ---------------- Tema claro / oscuro ---------------- */
+function temaEfectivo() {
+  const a = document.documentElement.getAttribute("data-theme");
+  return a || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+function rotuloTema() { $("tema").textContent = temaEfectivo() === "dark" ? "Modo claro" : "Modo oscuro"; }
+$("tema").addEventListener("click", () => {
+  const nuevo = temaEfectivo() === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", nuevo);
+  try { localStorage.setItem("tema", nuevo); } catch (e) {}
+  rotuloTema();
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", rotuloTema);
+rotuloTema();
+
+/* ---------------- Navegación entre vistas ---------------- */
+const VISTAS = ["informe", "presentacion", "simulador"];
+function mostrar() {
+  const h = location.hash.slice(1), v = VISTAS.includes(h) ? h : "informe";
+  VISTAS.forEach(n => $(n).classList.toggle("activa", n === v));
+  document.querySelectorAll("nav.vistas a").forEach(a => a.toggleAttribute("aria-current", a.dataset.vista === v) || (a.dataset.vista === v && a.setAttribute("aria-current", "page")));
+  window.scrollTo(0, 0);
+  if (v === "presentacion") escalar();
+}
+window.addEventListener("hashchange", mostrar);
+document.querySelectorAll("[data-ir]").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); $(a.dataset.ir).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}));
+
+/* ---------------- Presentación ---------------- */
+const slides = Array.from(document.querySelectorAll(".slide"));
+let actual = 0;
+slides.forEach((s, i) => s.querySelector(".pg") && (s.querySelector(".pg").textContent = `${i + 1} / ${slides.length}`));
+function ir(i) {
+  actual = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => s.classList.toggle("on", k === actual));
+  $("contador").textContent = `${actual + 1} / ${slides.length}`;
+}
+function escalar() {
+  const e = $("escenario"), w = e.clientWidth - 32, h = e.clientHeight - 32;
+  if (w <= 0 || h <= 0) return;
+  const k = Math.min(w / 1280, h / 720);
+  $("lienzo").style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+new ResizeObserver(escalar).observe($("escenario"));
+$("ant").onclick = () => ir(actual - 1);
+$("sig").onclick = () => ir(actual + 1);
+$("lienzo").addEventListener("click", e => { if (!e.target.closest("a, button")) ir(actual + 1); });
+function pantalla() {
+  const p = $("presentacion");
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (p.requestFullscreen) p.requestFullscreen().catch(() => {});
+  } catch (_) {}
+}
+$("pantalla").onclick = pantalla;
+document.addEventListener("keydown", e => {
+  if (!$("presentacion").classList.contains("activa") || e.target.closest("input, select, textarea")) return;
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); ir(actual + 1); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); ir(actual - 1); }
+  else if (e.key === "Home") ir(0);
+  else if (e.key === "End") ir(slides.length - 1);
+  else if (e.key === "f" || e.key === "F") pantalla();
+});
+slides.forEach((s, i) => {
+  const k = s.querySelector(".kicker"), tema = k ? k.textContent.split(" · ")[0] : "Portada";
+  const f = document.createElement("div"); f.className = "frame"; s.prepend(f);
+  const r = document.createElement("div"); r.className = "rotulo";
+  r.innerHTML = `<div><small>Proyecto</small><b>Mix óptimo de unidades</b></div><div><small>Tema</small><b></b></div><div class="num"><small>Lám.</small><b>${i + 1}</b></div>` +
+    `<div><small>Caso</small><b>Villa Crespo, CABA</b></div><div><small>Materia</small><b>Optimización</b></div><div><small>Total</small><b>${slides.length}</b></div>`;
+  r.children[1].querySelector("b").textContent = tema;
+  s.append(r);
+});
+ir(0);
+
+/* ---------------- Simulador: optimización ---------------- */
+const C = {precios: $("c-precios"), costos: $("c-costos"), demanda: $("c-demanda"), sup: $("c-sup"), presu: $("c-presu")};
+const DEF = {precios: 100, costos: 100, demanda: 100, sup: 3200, presu: 4600000};
+let solActual = base, instActual = instBase;
+function leer() {
+  return {precios: C.precios.value / 100, costos: C.costos.value / 100, demanda: C.demanda.value / 100, sup: +C.sup.value, presu: +C.presu.value};
+}
+function rotulos() {
+  $("o-precios").textContent = C.precios.value + " %";
+  $("o-costos").textContent = C.costos.value + " %";
+  $("o-demanda").textContent = C.demanda.value + " %";
+  $("o-sup").textContent = fmt0.format(C.sup.value) + " m²";
+  $("o-presu").textContent = "USD " + fmt1.format(C.presu.value / 1e6).replace(/,(\d)$/, ",$10").replace(/,(\d\d)0$/, ",$1") + " M";
+}
+function presuTxt(v) { return "USD " + new Intl.NumberFormat("es-AR", {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(v / 1e6) + " M"; }
+function recalcular() {
+  rotulos();
+  $("o-presu").textContent = presuTxt(C.presu.value);
+  const inst = crearInstancia(leer()), s = optimizar(inst);
+  instActual = inst; solActual = s;
+  if (!s) {
+    ["r-gan", "r-margen", "r-roi", "r-viv"].forEach(i => $(i).textContent = "–");
+    $("r-gan-d").textContent = "";
+    $("r-estado").innerHTML = '<span class="chip mal">sin solución factible</span> Con estos valores no entra ningún proyecto que cumpla todas las reglas.';
+    $("r-mix").innerHTML = ""; $("r-uso").innerHTML = ""; mc(); return;
+  }
+  $("r-gan").textContent = usd(s.z);
+  $("r-gan").style.color = s.z < 0 ? "var(--bad)" : "";
+  const d = s.z - base.z;
+  $("r-gan-d").textContent = Math.abs(d) < 1 ? "igual al caso base" : (d > 0 ? "+" : "−") + usd(Math.abs(d)).replace("USD ", "USD ") + " vs. caso base";
+  $("r-gan-d").className = "d " + (d > 1 ? "mas" : d < -1 ? "menos" : "");
+  $("r-margen").textContent = pct(s.margenVentas);
+  $("r-roi").textContent = pct(s.roi);
+  $("r-viv").textContent = s.viviendas;
+  const mismo = s.x.every((v, i) => v === base.x[i]) && s.c === base.c;
+  $("r-estado").innerHTML = (mismo ? '<span class="chip ok">mismo mix que el caso base</span>' : '<span class="chip activa">el mix cambió</span>') +
+    (s.z < 0 ? ' <span class="chip mal">el proyecto pierde plata</span>' : "") +
+    ` <span class="nota">${s.nTip} tipologías · ${s.c} cocheras</span>`;
+  let h = `<thead><tr><th>Tipología</th><th>Unidades / demanda</th><th class="n">Caso base</th><th class="n">Margen USD</th></tr></thead><tbody>`;
+  inst.tipos.forEach((t, i) => {
+    const f = t.dem ? s.x[i] / t.dem : 0;
+    h += `<tr${s.x[i] ? ' class="sel"' : ""}><td>${t.nombre}</td><td class="num"><span class="minibar"><i class="${f >= 1 ? "lleno" : ""}" style="width:${f * 100}%"></i></span>${s.x[i]} / ${t.dem}</td><td class="n">${base.x[i]}</td><td class="n">${fmt0.format(t.margen * s.x[i])}</td></tr>`;
+  });
+  h += `<tr class="sel"><td>Cocheras</td><td class="num"><span class="minibar"><i style="width:${s.c / inst.p.cochMax * 100}%"></i></span>${s.c} / ${inst.p.cochMax}</td><td class="n">${base.c}</td><td class="n">${fmt0.format(inst.p.margenCoch * s.c)}</td></tr></tbody>`;
+  $("r-mix").innerHTML = h;
+  const usos = [["Superficie", s.area, inst.p.sup, v => fmt0.format(v) + " m²"], ["Presupuesto", s.presupuestoUsado, inst.p.presu, v => presuTxt(v)],
+    ["Subsuelo", s.c, inst.p.cochMax, v => v + " cocheras"]];
+  $("r-uso").innerHTML = usos.map(u => { const f = u[1] / u[2];
+    return `<div class="uso-s"><span>${u[0]}</span><span class="pista"><i class="${f > 0.985 ? "lleno" : ""}" style="width:${Math.min(100, f * 100)}%"></i></span><span class="num">${u[3](u[1])} · ${pct(f, 0)}</span></div>`; }).join("");
+  mc();
+}
+Object.values(C).forEach(c => c.addEventListener("input", recalcular));
+$("reset-opt").onclick = () => { for (const k in DEF) C[k].value = DEF[k]; recalcular(); };
+
+/* ---------------- Simulador: Monte Carlo ---------------- */
+const M = {vol: $("m-vol"), dem: $("m-dem"), sesgo: $("m-sesgo"), volc: $("m-volc"), desc: $("m-desc"), n: $("m-n")};
+const MDEF = {vol: 8, dem: 20, sesgo: 3, volc: 6, desc: 25, n: 2000};
+const PLAN_STO = {x: [14, 21, 12, 0, 2], c: 6};
+let semilla = 2026;
+function mc() {
+  $("o-vol").textContent = M.vol.value + " %";
+  $("o-dem").textContent = M.dem.value + " %";
+  $("o-sesgo").textContent = (M.sesgo.value > 0 ? "+" : "") + M.sesgo.value + " %";
+  $("o-volc").textContent = M.volc.value + " %";
+  $("o-desc").textContent = M.desc.value + " %";
+  if (!solActual) { $("m-hist").innerHTML = ""; $("m-tabla").innerHTML = ""; $("m-ley").innerHTML = ""; $("m-nota").textContent = ""; return; }
+  const cfg = {n: +M.n.value, volMercado: M.vol.value / 100, elasticidad: 2, volDemanda: M.dem.value / 100,
+    sesgoCosto: M.sesgo.value / 100, volCosto: M.volc.value / 100, desc: M.desc.value / 100, semilla};
+  const chk = resumen(instActual, PLAN_STO.x, PLAN_STO.c);
+  const aviso = $("m-aviso");
+  if (!chk.factible) {
+    aviso.hidden = false;
+    aviso.textContent = "Con el escenario elegido arriba, el plan estocástico no cumple alguna restricción (superficie, presupuesto o cocheras). Se simula igual como referencia.";
+  } else aviso.hidden = true;
+  const [a, b] = simular(instActual, [{x: solActual.x, c: solActual.c}, PLAN_STO], cfg);
+  const todos = a.valores.concat(b.valores);
+  const lo = Math.floor(Math.min(...[a.valores[0], b.valores[0]]) / 200000) * 200000;
+  const hi = Math.ceil(Math.max(a.valores[a.valores.length - 1], b.valores[b.valores.length - 1]) / 200000) * 200000;
+  const paso = Math.max(200000, Math.ceil((hi - lo) / 26 / 100000) * 100000);
+  const nb = Math.ceil((hi - lo) / paso) || 1;
+  const cnt = vals => { const c = new Array(nb).fill(0); vals.forEach(v => c[Math.min(nb - 1, Math.floor((v - lo) / paso))]++); return c; };
+  histograma($("m-hist"), [{counts: cnt(a.valores), cls: "b1"}, {counts: cnt(b.valores), cls: "b2"}], {w: 820, h: 280, desde: lo, paso});
+  const etA = solActual.x.join(" / ") + " · " + solActual.c + " coch.";
+  $("m-ley").innerHTML = `<span><i style="background:var(--accent)"></i>óptimo del escenario (${etA})</span><span><i style="background:var(--ochre)"></i>plan estocástico (14 / 21 / 12 / 0 / 2 · 6 coch.)</span>`;
+  const conv = m => ({media: m.media, p05: m.p05, p50: m.p50, p95: m.p95, cvar10: m.cvar10, perd: m.probPerdida});
+  $("m-tabla").innerHTML = tablaRiesgo(conv(a), conv(b), ["Óptimo del escenario", "Plan estocástico"]);
+  const dif = b.media - a.media;
+  $("m-nota").textContent = `Ganancia nominal del óptimo: ${usd(solActual.z)}. En promedio, el plan estocástico ${dif >= 0 ? "gana" : "pierde"} ${usd(Math.abs(dif))} ${dif >= 0 ? "más" : "menos"} que el óptimo del escenario. ${cfg.n.toLocaleString("es-AR")} escenarios, semilla ${semilla}.`;
+}
+Object.values(M).forEach(c => c.addEventListener("input", mc));
+$("m-semilla").onclick = () => { semilla = (semilla * 1103515245 + 12345) % 2147483647; mc(); };
+$("reset-mc").onclick = () => { for (const k in MDEF) M[k].value = MDEF[k]; semilla = 2026; mc(); };
+
+recalcular();
+mostrar();
+})();
+</script>
+</body>
+</html>
