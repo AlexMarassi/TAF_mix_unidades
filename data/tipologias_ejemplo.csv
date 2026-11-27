@@ -1,0 +1,6 @@
+tipologia,categoria,sup_propia_m2,factor_comun,precio_m2,costo_m2,demanda_max,lote_min,costo_fijo_diseno,cocheras_req
+Monoambiente,mono,38,0.22,3050,1500,24,4,15000,0.0
+2 ambientes,chica,50,0.22,2950,1420,30,4,15000,0.0
+3 ambientes,familiar,72,0.22,2850,1350,14,4,15000,0.5
+4 ambientes,familiar,95,0.22,2750,1300,6,2,20000,1.0
+Local PB,comercial,80,0.05,2600,1100,2,1,10000,0.0

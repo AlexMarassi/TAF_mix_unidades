@@ -1,0 +1,13 @@
+Restricción,Uso,Sentido,Límite,Holgura,Activa
+Superficie construible (m²),3166.76,≤,3200.0,33.23999999999978,False
+Presupuesto de obra (USD),4594956.0,≤,4600000.0,5044.0,False
+Cocheras ≥ exigidas,9.0,≥,7.0,2.0,False
+Capacidad del subsuelo,9.0,≤,26.0,17.0,False
+Unidades familiares,14.0,≥,10.75,3.25,False
+Monoambientes,0.0,≤,15.049999999999999,15.049999999999999,False
+Tipologías distintas,3.0,≤,4.0,1.0,False
+Demanda Monoambiente,0.0,≤,0.0,0.0,True
+Demanda 2 ambientes,29.0,≤,30.0,1.0,False
+Demanda 3 ambientes,14.0,≤,14.0,0.0,True
+Demanda 4 ambientes,0.0,≤,0.0,0.0,True
+Demanda Local PB,2.0,≤,2.0,0.0,True
