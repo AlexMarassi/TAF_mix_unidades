@@ -104,7 +104,6 @@ table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
 .tabla { overflow-x: auto; }
 tr.tot td { border-top: 1.5px solid var(--ink); font-weight: 600; }
 td.neg { color: var(--muted); }
-.glosario td:first-child { font-weight: 600; white-space: nowrap; }
 .pasos { list-style: none; counter-reset: p; padding: 0 !important; }
 .pasos li { counter-increment: p; display: grid; grid-template-columns: 36px 1fr; padding: 10px 0; border-bottom: .75px solid var(--line); }
 .pasos li::before { content: counter(p); font: 500 13px var(--font-mono); color: var(--ochre); padding-top: 3px; }
@@ -373,7 +372,6 @@ select { font: 14px var(--font-body); padding: 6px 8px; border: 1px solid var(--
     <li><a href="#informe" data-ir="s5">Resultados</a></li>
     <li><a href="#informe" data-ir="s6">Sensibilidad y robustez</a></li>
     <li><a href="#informe" data-ir="s7">Conclusiones</a></li>
-    <li><a href="#informe" data-ir="s8">Glosario</a></li>
   </ol>
 
   <!-- 1 -->
@@ -459,33 +457,6 @@ select { font: 14px var(--font-body); padding: 6px 8px; border: 1px solid var(--
       </div>
       <p>Las restricciones (8) y (9) funcionan como un interruptor. Con <i>y<sub>t</sub></i> = 0, <i>x<sub>t</sub></i> queda entre 0 y 0. Con <i>y<sub>t</sub></i> = 1, queda entre <i>L<sub>t</sub></i> y <i>D<sub>t</sub></i>. El costo de diseño <i>f<sub>t</sub></i> solo se paga si <i>y<sub>t</sub></i> = 1. Las restricciones (5) y (6) se escriben multiplicando el porcentaje por el total de viviendas, así el modelo sigue siendo lineal.</p>
       <p>Las que limitan de verdad son las demandas de 3 ambientes y de locales. La superficie (1) y el presupuesto (2) quedan casi llenos, pero no exactamente: sobran 33 m² y USD 5.044, que no alcanzan para otra unidad. Las demás tienen holgura, así que aflojarlas no cambiaría el óptimo.</p>
-      <h3>Un ejemplo con números</h3>
-      <p>Para ver cómo funciona el modelo, conviene seguir una sola unidad. Tomamos un departamento de 2 ambientes: 50 m² vendibles, precio de USD 2.950 el m², costo de obra de USD 1.420 el m² construido, 22 % de espacios comunes y 8 % de gastos de venta.</p>
-      <div class="tabla"><table>
-        <thead><tr><th>Paso</th><th>Cuenta</th><th class="n">USD</th></tr></thead>
-        <tbody>
-          <tr><td>Precio de venta</td><td>50 m² × 2.950</td><td class="n">147.500</td></tr>
-          <tr><td>Gastos de venta</td><td>8 % del precio</td><td class="n neg">−11.800</td></tr>
-          <tr><td>Ingreso neto</td><td>147.500 − 11.800</td><td class="n">135.700</td></tr>
-          <tr><td>Metros que hay que construir</td><td>50 × (1 + 0,22) = 61 m²</td><td class="n">–</td></tr>
-          <tr><td>Costo de obra</td><td>61 m² × 1.420</td><td class="n neg">−86.620</td></tr>
-          <tr class="tot"><td>Margen de la unidad (<i>g<sub>t</sub></i>)</td><td>135.700 − 86.620</td><td class="n">49.080</td></tr>
-        </tbody></table></div>
-      <p>Hecho lo mismo con cada tipología, la ganancia total del óptimo sale de multiplicar cada margen por las unidades que elige el modelo y restar los costos que no dependen de cuántas unidades se hacen.</p>
-      <div class="tabla"><table>
-        <thead><tr><th>Concepto</th><th>Cuenta</th><th class="n">USD</th></tr></thead>
-        <tbody>
-          <tr><td>Departamentos de 2 ambientes</td><td>29 × 49.080</td><td class="n">1.423.320</td></tr>
-          <tr><td>Departamentos de 3 ambientes</td><td>14 × 70.200</td><td class="n">982.800</td></tr>
-          <tr><td>Locales en planta baja</td><td>2 × 98.960</td><td class="n">197.920</td></tr>
-          <tr><td>Cocheras</td><td>9 × 5.600</td><td class="n">50.400</td></tr>
-          <tr class="tot"><td>Margen de las unidades</td><td></td><td class="n">2.654.440</td></tr>
-          <tr><td>Diseño de las 3 tipologías</td><td>15.000 + 15.000 + 10.000</td><td class="n neg">−40.000</td></tr>
-          <tr><td>Terreno</td><td>costo hundido</td><td class="n neg">−1.300.000</td></tr>
-          <tr><td>Honorarios, permisos y plusvalía</td><td></td><td class="n neg">−350.000</td></tr>
-          <tr class="tot"><td>Ganancia</td><td></td><td class="n">964.440</td></tr>
-        </tbody></table></div>
-      <p>El modelo elige las cantidades que hacen más grande ese último número sin romper ninguna de las nueve restricciones.</p>
     </div>
   </section>
 
@@ -582,14 +553,6 @@ select { font: 14px var(--font-body); padding: 6px 8px; border: 1px solid var(--
   <section class="seccion" id="s6">
     <header><div class="n">06</div><h2>Sensibilidad y robustez</h2></header>
     <div class="cuerpo">
-      <h3>Cómo leer esta sección</h3>
-      <p>Cada análisis responde una pregunta distinta.</p>
-      <ul>
-        <li><b>Precios sombra y rangos:</b> ¿cuánto vale aflojar una restricción, por ejemplo tener un m² más?</li>
-        <li><b>Barridos y tornado:</b> ¿qué dato mueve más la ganancia, y cuándo cambia el mix?</li>
-        <li><b>Punto de equilibrio:</b> ¿hasta dónde pueden caer los precios o subir los costos sin perder plata?</li>
-        <li><b>Monte Carlo y modelo estocástico:</b> ¿qué pasa si no sé cómo va a estar el mercado cuando venda?</li>
-      </ul>
       <h3>Precios sombra y su límite</h3>
       <p>Fijando las tipologías elegidas y relajando la integralidad, cada m² construible extra vale USD 443 y cada dólar extra de presupuesto rinde USD 0,25. La demanda de locales es la restricción más valiosa: un local más vale USD 38.217. Los valores se verificaron numéricamente perturbando cada recurso.</p>
       <p>En el problema entero la historia cambia. Agregar 400 m² sin más presupuesto no mueve la ganancia, porque no hay plata para construirlos. Agregar USD 100.000 sin más superficie rinde USD 22.400. Agregar las dos cosas juntas (100 m² y USD 145.000) rinde USD 62.440. Los dos recursos se agotan a la vez, así que ampliar uno solo rinde poco.</p>
@@ -647,47 +610,6 @@ select { font: 14px var(--font-body); padding: 6px 8px; border: 1px solid var(--
         <li>No se modela el tiempo: el flujo de fondos de la obra y la velocidad de venta afectan el retorno real.</li>
         <li>Los parámetros de la simulación son supuestos razonables, no estimaciones con datos históricos del mercado.</li>
       </ul>
-    </div>
-  </section>
-
-  <!-- 8 -->
-  <section class="seccion" id="s8">
-    <header><div class="n">08</div><h2>Glosario</h2></header>
-    <div class="cuerpo">
-      <p>Los términos técnicos del trabajo, explicados sin fórmulas.</p>
-      <div class="tabla glosario"><table>
-        <thead><tr><th>Término</th><th>Qué significa</th></tr></thead>
-        <tbody>
-          <tr><td>MILP</td><td>Programación lineal entera mixta. Un modelo con un objetivo (maximizar la ganancia) y restricciones, donde algunas variables tienen que ser enteras (no hay media unidad) o de sí o no.</td></tr>
-          <tr><td>Variable de decisión</td><td>Lo que el modelo elige: cuántas unidades de cada tipo (<i>x<sub>t</sub></i>), si una tipología entra o no (<i>y<sub>t</sub></i>) y cuántas cocheras (<i>c</i>).</td></tr>
-          <tr><td>Función objetivo</td><td>La cuenta que se quiere maximizar. Acá es la ganancia.</td></tr>
-          <tr><td>Restricción</td><td>Una regla que la solución tiene que cumplir, como no superar la superficie o el presupuesto.</td></tr>
-          <tr><td>Solver</td><td>El programa que busca la solución óptima. Usamos HiGHS.</td></tr>
-          <tr><td>Tipología</td><td>Un tipo de unidad: monoambiente, 2, 3 o 4 ambientes, o local.</td></tr>
-          <tr><td>m² vendibles y m² construidos</td><td>Los vendibles son los de la unidad. Los construidos suman los espacios comunes (palier, hall, circulación), que se construyen pero no se venden.</td></tr>
-          <tr><td>Demanda máxima</td><td>Cuántas unidades de un tipo puede absorber el mercado en el plazo de venta.</td></tr>
-          <tr><td>Lote mínimo</td><td>Cantidad mínima que hay que construir si se decide incluir una tipología.</td></tr>
-          <tr><td>Costo hundido</td><td>Un gasto ya hecho, como el terreno. No cambia qué conviene construir, pero sí la ganancia que se informa.</td></tr>
-          <tr><td>Margen sobre ventas</td><td>Ganancia dividida por el total vendido: 12,3 % en el caso base.</td></tr>
-          <tr><td>ROI</td><td>Retorno sobre lo invertido. Se calcula como ganancia dividida por inversión más gastos de venta: 14,0 % en el caso base.</td></tr>
-          <tr><td>Restricción activa</td><td>Una que se cumple justo en el límite, sin sobrante. Es la que frena al modelo.</td></tr>
-          <tr><td>Holgura</td><td>Lo que sobra de una restricción. En la superficie son 33 m².</td></tr>
-          <tr><td>Relajación lineal</td><td>El mismo modelo permitiendo decimales. Da una cota: no se puede ganar más que eso. En el caso base da USD 980.454 contra USD 964.440 del entero.</td></tr>
-          <tr><td>Brecha de integralidad</td><td>La diferencia entre el óptimo con decimales y el óptimo entero: 1,7 %. Es lo que cuesta construir unidades enteras.</td></tr>
-          <tr><td>Precio sombra</td><td>Cuánto sube la ganancia por cada unidad extra de un recurso. Un m² más de superficie vale USD 443, pero solo dentro de un rango.</td></tr>
-          <tr><td>Costo reducido</td><td>Cuánto tendría que mejorar el margen de una tipología que no se construye para que le convenga entrar.</td></tr>
-          <tr><td>Rango de validez</td><td>El intervalo donde un precio sombra sigue valiendo. Fuera de ese rango el valor deja de ser cierto.</td></tr>
-          <tr><td>Barrido paramétrico</td><td>Volver a resolver el modelo moviendo un dato de a poco, para ver cómo cambian el mix y la ganancia.</td></tr>
-          <tr><td>Diagrama tornado</td><td>Gráfico de barras que ordena los datos según cuánto mueven la ganancia cuando cambian un 10 %.</td></tr>
-          <tr><td>Punto de equilibrio</td><td>El valor de un dato donde la ganancia llega a cero: precios 13,4 % más bajos o costos 15,7 % más altos.</td></tr>
-          <tr><td>Escenario</td><td>Un mercado posible, con sus precios, su demanda y sus costos.</td></tr>
-          <tr><td>Monte Carlo</td><td>Simular muchos escenarios al azar (acá 2.000) para ver cuánto puede ganar o perder un plan.</td></tr>
-          <tr><td>Programación estocástica en dos etapas</td><td>Primero se decide qué construir, sin conocer el mercado. Después el mercado se revela y se vende lo que se pueda.</td></tr>
-          <tr><td>CVaR 10 %</td><td>El promedio de la ganancia en el 10 % de los peores escenarios. Mide qué tan mal puede salir.</td></tr>
-          <tr><td>VSS</td><td>Cuánto se gana en promedio por modelar la incertidumbre en vez de usar el óptimo de papel: USD 59.000.</td></tr>
-          <tr><td>EVPI</td><td>Cuánto valdría conocer el mercado de antemano: USD 52.000.</td></tr>
-          <tr><td>Mix robusto</td><td>El edificio que propone el modelo estocástico: 14 monoambientes, 21 de 2 ambientes, 12 de 3 ambientes, 2 locales y 6 cocheras.</td></tr>
-        </tbody></table></div>
     </div>
   </section>
 
